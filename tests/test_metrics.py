@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import numpy as np
+import pytest
 
 from uavsim.contracts import Modality, TrackEstimate, TruthSample
 from uavsim.evaluation.metrics import EvaluatedAssociation, evaluate_run
@@ -56,6 +57,18 @@ def test_confirmed_track_that_never_approaches_truth_is_false_track() -> None:
     assert metrics.detection_time_s is None
 
 
+@pytest.mark.parametrize("value", [0.0, -0.1, float("nan"), float("inf")])
+def test_evaluate_run_rejects_invalid_time_step(value: float) -> None:
+    with pytest.raises(ValueError, match="time_step_s must be finite and greater than zero"):
+        _evaluate_with(time_step_s=value)
+
+
+@pytest.mark.parametrize("value", [0.0, -0.1, float("nan"), float("inf")])
+def test_evaluate_run_rejects_invalid_duration(value: float) -> None:
+    with pytest.raises(ValueError, match="duration_s must be finite and greater than zero"):
+        _evaluate_with(duration_s=value)
+
+
 def _truth(duration_s: float = 60.0) -> tuple[TruthSample, ...]:
     return tuple(
         TruthSample(timestamp=round(index * 0.1, 1), state=np.zeros(6))
@@ -82,3 +95,7 @@ def _associations(accepted_clutter: int, rejected_clutter: int) -> tuple[Evaluat
         for index in range(rejected_clutter)
     )
     return accepted + rejected
+
+
+def _evaluate_with(time_step_s: float = 0.1, duration_s: float = 60.0) -> None:
+    evaluate_run(_truth(), (), (), time_step_s, 20.0, duration_s, 0, "full")

@@ -48,6 +48,11 @@ def evaluate_run(
 ) -> RunMetrics:
     """Calculate run metrics from fixed-grid truth and tracker outputs."""
 
+    if not np.isfinite(time_step_s) or time_step_s <= 0.0:
+        raise ValueError("time_step_s must be finite and greater than zero")
+    if not np.isfinite(duration_s) or duration_s <= 0.0:
+        raise ValueError("duration_s must be finite and greater than zero")
+
     truth_by_index = {_sample_index(sample.timestamp, time_step_s): sample for sample in truth}
     estimates_by_index = {
         _sample_index(estimate.timestamp, time_step_s): estimate for estimate in estimates

@@ -53,3 +53,15 @@ last elements.
 The sandbox cannot use the default user-level uv cache, so verification uses a
 temporary cache under `/private/tmp`. Generated caches and `uv.lock` remain
 untracked and uncommitted.
+
+## Fix round 1: evaluator timing-input validation
+
+RED: parameterized tests supplied zero, negative, `NaN`, and infinite values
+for both `time_step_s` and `duration_s`. All eight failed before the fix: zero
+values reached division by zero, while negative and non-finite values either
+produced incorrect results or unrelated conversion errors.
+
+GREEN: `evaluate_run` now rejects both invalid fields at entry with the
+field-specific `ValueError` message `"<field> must be finite and greater than
+zero"`, before any metric computation. The focused Task 5 suite passed 18
+tests and Ruff passed after the change.
