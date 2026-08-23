@@ -6,9 +6,16 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+import uavsim.trajectories as trajectories_module
 from uavsim.config import SimulatorConfig, load_config
 from uavsim.geometry import Building, World, line_of_sight
-from uavsim.trajectories import _bezier, _curve_is_collision_free, generate_trajectory
+from uavsim.trajectories import (
+    _bezier,
+    _conservative_speed_bound_mps,
+    _curve_is_collision_free,
+    _curve_velocities,
+    generate_trajectory,
+)
 from uavsim.truth import world_from_config
 
 CONFIG_DIR = Path(__file__).parents[1] / "configs"
@@ -89,3 +96,35 @@ def test_adaptive_curve_collision_check_catches_a_narrow_building() -> None:
     )
     assert not _curve_is_collision_free(controls, (20.0, 0.0, 0.0), building)
     assert _curve_is_collision_free(controls, (40.0, 0.0, 0.0), building)
+
+
+def test_conservative_speed_bound_catches_control_hull_peak_between_samples() -> None:
+    controls = np.array([[20.0, 10.0], [24.6666667, 10.0], [18.0, 10.0], [22.6666667, 10.0]])
+    altitude_parameters = (20.0, 0.0, 0.0)
+    sampled_parameter = np.linspace(0.0, 1.0, 601)
+    sampled_speed = np.linalg.norm(_curve_velocities(controls, altitude_parameters, sampled_parameter, 1.0), axis=1)
+
+    assert np.max(sampled_speed) <= 15.0
+    assert _conservative_speed_bound_mps(controls, altitude_parameters, 1.0) > 15.0
+
+
+def test_adaptive_collision_check_rejects_unproven_leaf_at_depth_limit(monkeypatch: pytest.MonkeyPatch) -> None:
+    controls = np.array([[0.0, 20.0], [0.0, 180.0], [180.0, 180.0], [180.0, 20.0]])
+    world = World(size_m=(200.0, 200.0, 120.0), buildings=())
+    monkeypatch.setattr(trajectories_module, "_MAX_SUBDIVISION_DEPTH", 0)
+
+    assert not _curve_is_collision_free(controls, (20.0, 0.0, 0.0), world)
+
+
+def test_adaptive_collision_check_expands_xy_and_roof_by_tolerance() -> None:
+    building = World(
+        size_m=(200.0, 200.0, 120.0),
+        buildings=(Building(x_min=40.0, x_max=60.0, y_min=40.0, y_max=60.0, height=30.0),),
+    )
+    near_side = np.array([[0.0, 60.005], [40.0, 60.005], [60.0, 60.005], [100.0, 60.005]])
+    near_roof = np.array([[0.0, 50.0], [40.0, 50.0], [60.0, 50.0], [100.0, 50.0]])
+
+    assert line_of_sight(np.array([0.0, 60.005, 20.0]), np.array([100.0, 60.005, 20.0]), building.buildings)
+    assert not _curve_is_collision_free(near_side, (20.0, 0.0, 0.0), building)
+    assert line_of_sight(np.array([0.0, 50.0, 30.005]), np.array([100.0, 50.0, 30.005]), building.buildings)
+    assert not _curve_is_collision_free(near_roof, (30.005, 0.0, 0.0), building)

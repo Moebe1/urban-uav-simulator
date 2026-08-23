@@ -158,8 +158,8 @@ class World:
             for building in self.buildings
         )
 
-    def line_of_sight(self, origin: Any, target: Any) -> bool:
-        return line_of_sight(origin, target, self.buildings)
+    def line_of_sight(self, origin: Any, target: Any, *, tolerance_m: float = 0.0) -> bool:
+        return line_of_sight(origin, target, self.buildings, tolerance_m=tolerance_m)
 
 
 def _segment_intersects_box(origin: np.ndarray, target: np.ndarray, minimum: np.ndarray, maximum: np.ndarray) -> bool:
@@ -184,17 +184,23 @@ def _segment_intersects_box(origin: np.ndarray, target: np.ndarray, minimum: np.
     return True
 
 
-def line_of_sight(origin: Any, target: Any, buildings: Iterable[Any]) -> bool:
+def line_of_sight(origin: Any, target: Any, buildings: Iterable[Any], *, tolerance_m: float = 0.0) -> bool:
     """Return ``False`` when a segment touches an opaque building volume."""
 
     origin_point = _point(origin, "origin")
     target_point = _point(target, "target")
+    tolerance = _coordinate(tolerance_m, "tolerance_m")
+    if tolerance < 0.0:
+        raise ValueError("tolerance_m must be non-negative")
     if isinstance(buildings, World):
         buildings = buildings.buildings
     for value in buildings:
         building = _as_building(value)
-        minimum = np.array([building.x_min, building.y_min, 0.0], dtype=np.float64)
-        maximum = np.array([building.x_max, building.y_max, building.height], dtype=np.float64)
+        minimum = np.array([building.x_min - tolerance, building.y_min - tolerance, 0.0], dtype=np.float64)
+        maximum = np.array(
+            [building.x_max + tolerance, building.y_max + tolerance, building.height + tolerance],
+            dtype=np.float64,
+        )
         if _segment_intersects_box(origin_point, target_point, minimum, maximum):
             return False
     return True

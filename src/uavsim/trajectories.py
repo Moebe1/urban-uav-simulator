@@ -17,7 +17,6 @@ if TYPE_CHECKING:
 
 MAX_ATTEMPTS = 256
 MAX_TRAJECTORY_ATTEMPTS = MAX_ATTEMPTS
-_SPEED_CHECK_SAMPLES = 1201
 _SPEED_TOLERANCE_MPS = 1e-9
 _CURVE_TOLERANCE_M = 0.01
 _MAX_SUBDIVISION_DEPTH = 24
@@ -42,6 +41,15 @@ def _bezier_derivative(control_points: NDArray[np.float64], parameter: NDArray[n
     )
 
 
+def _bezier_second_derivative(
+    control_points: NDArray[np.float64], parameter: NDArray[np.float64]
+) -> NDArray[np.float64]:
+    one_minus = 1.0 - parameter
+    first_vector = control_points[2] - 2.0 * control_points[1] + control_points[0]
+    second_vector = control_points[3] - 2.0 * control_points[2] + control_points[1]
+    return 6.0 * (one_minus[:, None] * first_vector + parameter[:, None] * second_vector)
+
+
 def _curve_positions(
     control_points: NDArray[np.float64],
     altitude_parameters: tuple[float, float, float],
@@ -63,6 +71,20 @@ def _curve_velocities(
     horizontal = _bezier_derivative(control_points, parameter) / duration
     vertical = amplitude * (2.0 * np.pi / duration) * np.cos(2.0 * np.pi * parameter + phase)
     return np.column_stack((horizontal, vertical))
+
+
+def _conservative_speed_bound_mps(
+    control_points: NDArray[np.float64],
+    altitude_parameters: tuple[float, float, float],
+    duration: float,
+) -> float:
+    """Bound the continuous 3D speed using the derivative control hull."""
+
+    horizontal_controls = 3.0 * np.diff(control_points, axis=0) / duration
+    horizontal_bound = float(np.max(np.linalg.norm(horizontal_controls, axis=1)))
+    angular_frequency = 2.0 * np.pi / duration
+    vertical_bound = abs(float(altitude_parameters[1]) * angular_frequency)
+    return float(np.hypot(horizontal_bound, vertical_bound))
 
 
 def _entry_and_exit(rng: np.random.Generator, size_m: tuple[float, float, float]) -> tuple[np.ndarray, np.ndarray]:
@@ -126,6 +148,16 @@ def _curve_is_collision_free(
     def point(parameter: float) -> NDArray[np.float64]:
         return _curve_positions(control_points, altitude_parameters, np.array([parameter]))[0]
 
+    def curvature_bound(start_parameter: float, end_parameter: float) -> float:
+        second_derivatives = _bezier_second_derivative(
+            control_points,
+            np.array([start_parameter, end_parameter]),
+        )
+        horizontal_bound = float(np.max(np.linalg.norm(second_derivatives, axis=1)))
+        angular_frequency = 2.0 * np.pi
+        vertical_bound = abs(float(altitude_parameters[1]) * angular_frequency**2)
+        return float(np.hypot(horizontal_bound, vertical_bound))
+
     first = point(0.0)
     last = point(1.0)
     stack: list[tuple[float, float, NDArray[np.float64], NDArray[np.float64], int]] = [(0.0, 1.0, first, last, 0)]
@@ -133,11 +165,7 @@ def _curve_is_collision_free(
     while stack:
         start_parameter, end_parameter, start, end, depth = stack.pop()
         midpoint_parameter = (start_parameter + end_parameter) / 2.0
-        quarter_parameter = (start_parameter + midpoint_parameter) / 2.0
-        three_quarter_parameter = (midpoint_parameter + end_parameter) / 2.0
         midpoint = point(midpoint_parameter)
-        quarter = point(quarter_parameter)
-        three_quarter = point(three_quarter_parameter)
         if (
             np.any(start < 0.0)
             or np.any(start > world_size)
@@ -148,20 +176,15 @@ def _curve_is_collision_free(
         ):
             return False
 
-        span = end - start
-        midpoint_chord = (start + end) / 2.0
-        quarter_chord = start + span * 0.25
-        three_quarter_chord = start + span * 0.75
-        deviation = max(
-            float(np.linalg.norm(midpoint - midpoint_chord)),
-            float(np.linalg.norm(quarter - quarter_chord)),
-            float(np.linalg.norm(three_quarter - three_quarter_chord)),
-        )
-        if deviation > tolerance_m and depth < _MAX_SUBDIVISION_DEPTH:
+        interval_width = end_parameter - start_parameter
+        deviation_bound = curvature_bound(start_parameter, end_parameter) * interval_width**2 / 8.0
+        if deviation_bound > tolerance_m and depth >= _MAX_SUBDIVISION_DEPTH:
+            return False
+        if deviation_bound > tolerance_m:
             stack.append((midpoint_parameter, end_parameter, midpoint, end, depth + 1))
             stack.append((start_parameter, midpoint_parameter, start, midpoint, depth + 1))
             continue
-        if not line_of_sight(start, end, world.buildings):
+        if not line_of_sight(start, end, world.buildings, tolerance_m=tolerance_m):
             return False
     return True
 
@@ -175,15 +198,14 @@ def generate_trajectory(config: SimulatorConfig, run_seed: int) -> tuple[TruthSa
     sample_count = int(round(duration / time_step)) + 1
     timestamps = np.linspace(0.0, duration, sample_count, dtype=np.float64)
     parameter = timestamps / duration
-    speed_parameter = np.linspace(0.0, 1.0, _SPEED_CHECK_SAMPLES, dtype=np.float64)
     rng = rng_for(run_seed, "trajectory")
 
     for _ in range(MAX_ATTEMPTS):
         controls, altitude_parameters = _sample_candidate(rng, world, config)
         if not _curve_is_collision_free(controls, altitude_parameters, world):
             continue
-        speed = np.linalg.norm(_curve_velocities(controls, altitude_parameters, speed_parameter, duration), axis=1)
-        if np.any(speed > config.scenario.max_speed_mps + _SPEED_TOLERANCE_MPS):
+        speed_bound = _conservative_speed_bound_mps(controls, altitude_parameters, duration)
+        if speed_bound > config.scenario.max_speed_mps + _SPEED_TOLERANCE_MPS:
             continue
         break
     else:
