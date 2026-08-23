@@ -752,7 +752,7 @@ git commit -m "feat: expose simulation jobs through FastAPI"
 - Produces: responsive shell and mission-overview controls.
 - Freezes the audience routes now: `/` overview, `/replay`, `/analytics`, and `/ablations`.
 
-- [ ] **Step 1: Scaffold Vite configuration and write the failing overview test**
+- [x] **Step 1: Scaffold Vite configuration and write the failing overview test**
 
 ```tsx
 it('starts a reproducible run with visible scope', async () => {
@@ -766,11 +766,11 @@ it('starts a reproducible run with visible scope', async () => {
 })
 ```
 
-- [ ] **Step 2: Run the test and verify component-module failure**
+- [x] **Step 2: Run the test and verify component-module failure**
 
 Run: `npm --prefix frontend test -- --run src/features/overview/MissionOverview.test.tsx`
 
-- [ ] **Step 3: Implement the typed client, state, visual tokens, and overview**
+- [x] **Step 3: Implement the typed client, state, visual tokens, and overview**
 
 Use the reviewed design direction rather than a generic dark dashboard:
 
@@ -782,7 +782,7 @@ Use the reviewed design direction rather than a generic dark dashboard:
 
 Pin verified React-19-compatible React/React DOM, React Three Fiber, Three, TypeGPU, Vite, and test-package versions in the lockfile. Add a tiny dynamic-import build test so TypeGPU stays beneath the renderer capability loader rather than the app entry point. Build the responsive shell, overview controls, live progress strip, metric cards, explicit empty/failure/cancelled states, clear focus states, and reduced-motion media query. Polling must stop for completed, failed, and cancelled jobs. Do not introduce a component library.
 
-- [ ] **Step 4: Verify frontend unit tests and type checking**
+- [x] **Step 4: Verify frontend unit tests and type checking**
 
 Run: `npm --prefix frontend test -- --run`
 
@@ -792,7 +792,7 @@ Run: `npm --prefix frontend run build`
 
 Expected: tests, type checking, and the production build pass.
 
-- [ ] **Step 5: Commit frontend foundation**
+- [x] **Step 5: Commit frontend foundation**
 
 ```bash
 git add frontend
