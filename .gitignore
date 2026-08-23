@@ -1,2 +1,14 @@
 .worktrees/
 .superpowers/
+.pytest_cache/
+.ruff_cache/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+build/
+dist/
+frontend/dist/
+frontend/node_modules/
+outputs/
+work/

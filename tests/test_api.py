@@ -162,3 +162,24 @@ def test_built_wheel_contains_service_without_test_or_frontend_packages(tmp_path
     assert "configs/prototype.yaml" in contents
     assert not any(path.startswith("tests/") for path in contents)
     assert not any(path.startswith("frontend/") for path in contents)
+
+
+def test_built_frontend_serves_known_spa_routes_without_capturing_api_or_docs(tmp_path: Path) -> None:
+    """Catches integrated serving that either misses SPA routes or masks API documentation."""
+
+    frontend = tmp_path / "dist"
+    assets = frontend / "assets"
+    assets.mkdir(parents=True)
+    (frontend / "index.html").write_text("<main>simulator shell</main>", encoding="utf-8")
+    (assets / "app.js").write_text("console.log('simulator')", encoding="utf-8")
+    manager = JobManager(output_root=tmp_path / "jobs", runner=_pending_runner)
+
+    with TestClient(create_app(manager, frontend_dir=frontend)) as integrated:
+        for route in ("/", "/replay", "/analytics", "/ablations"):
+            response = integrated.get(route)
+            assert response.status_code == 200
+            assert "simulator shell" in response.text
+        assert integrated.get("/assets/app.js").text == "console.log('simulator')"
+        assert integrated.get("/api/configs").status_code == 200
+        assert integrated.get("/docs").status_code == 200
+        assert integrated.get("/not-a-client-route").status_code == 404
