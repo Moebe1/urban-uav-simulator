@@ -1,0 +1,132 @@
+preset: mid_tier
+
+world:
+  size_m: [200.0, 200.0, 120.0]
+  buildings:
+    - {x_min: 25.0, x_max: 55.0, y_min: 25.0, y_max: 60.0, height_m: 22.0}
+    - {x_min: 75.0, x_max: 105.0, y_min: 18.0, y_max: 48.0, height_m: 35.0}
+    - {x_min: 130.0, x_max: 175.0, y_min: 25.0, y_max: 55.0, height_m: 18.0}
+    - {x_min: 20.0, x_max: 60.0, y_min: 90.0, y_max: 135.0, height_m: 28.0}
+    - {x_min: 82.0, x_max: 118.0, y_min: 78.0, y_max: 122.0, height_m: 45.0}
+    - {x_min: 145.0, x_max: 182.0, y_min: 88.0, y_max: 130.0, height_m: 32.0}
+    - {x_min: 35.0, x_max: 72.0, y_min: 155.0, y_max: 188.0, height_m: 20.0}
+    - {x_min: 120.0, x_max: 160.0, y_min: 150.0, y_max: 185.0, height_m: 38.0}
+
+scenario:
+  duration_s: 60.0
+  time_step_s: 0.1
+  min_speed_mps: 12.0
+  max_speed_mps: 25.0
+  min_altitude_m: 25.0
+  max_altitude_m: 80.0
+  valid_detection_error_m: 20.0
+
+sensor_nodes:
+  - sensor_id: south-west
+    position: [10.0, 10.0, 8.0]
+    camera:
+      range_m: 180.0
+      rate_hz: 5.0
+      detection_probability: 0.86
+      azimuth_std_deg: 1.2
+      elevation_std_deg: 0.9
+      fov_horizontal_deg: 120.0
+      fov_vertical_deg: 70.0
+      clutter_rate_hz: 0.02
+      ambient_noise_multiplier: 1.0
+    acoustic:
+      range_m: 160.0
+      rate_hz: 10.0
+      detection_probability: 0.76
+      azimuth_std_deg: 4.0
+      elevation_std_deg: 3.0
+      fov_horizontal_deg: 360.0
+      fov_vertical_deg: 120.0
+      clutter_rate_hz: 0.04
+      ambient_noise_multiplier: 1.0
+    lidar:
+      range_m: 160.0
+      rate_hz: 10.0
+      detection_probability: 0.92
+      noise_std_base_m: 0.35
+      noise_std_per_m: 0.004
+      clutter_rate_hz: 0.01
+  - sensor_id: south-east
+    position: [190.0, 10.0, 8.0]
+    camera:
+      range_m: 180.0
+      rate_hz: 5.0
+      detection_probability: 0.86
+      azimuth_std_deg: 1.2
+      elevation_std_deg: 0.9
+      fov_horizontal_deg: 120.0
+      fov_vertical_deg: 70.0
+      clutter_rate_hz: 0.02
+      ambient_noise_multiplier: 1.0
+    acoustic:
+      range_m: 160.0
+      rate_hz: 10.0
+      detection_probability: 0.76
+      azimuth_std_deg: 4.0
+      elevation_std_deg: 3.0
+      fov_horizontal_deg: 360.0
+      fov_vertical_deg: 120.0
+      clutter_rate_hz: 0.04
+      ambient_noise_multiplier: 1.0
+  - sensor_id: north-east
+    position: [190.0, 190.0, 8.0]
+    camera:
+      range_m: 180.0
+      rate_hz: 5.0
+      detection_probability: 0.86
+      azimuth_std_deg: 1.2
+      elevation_std_deg: 0.9
+      fov_horizontal_deg: 120.0
+      fov_vertical_deg: 70.0
+      clutter_rate_hz: 0.02
+      ambient_noise_multiplier: 1.0
+    acoustic:
+      range_m: 160.0
+      rate_hz: 10.0
+      detection_probability: 0.76
+      azimuth_std_deg: 4.0
+      elevation_std_deg: 3.0
+      fov_horizontal_deg: 360.0
+      fov_vertical_deg: 120.0
+      clutter_rate_hz: 0.04
+      ambient_noise_multiplier: 1.0
+  - sensor_id: north-west
+    position: [10.0, 190.0, 8.0]
+    camera:
+      range_m: 180.0
+      rate_hz: 5.0
+      detection_probability: 0.86
+      azimuth_std_deg: 1.2
+      elevation_std_deg: 0.9
+      fov_horizontal_deg: 120.0
+      fov_vertical_deg: 70.0
+      clutter_rate_hz: 0.02
+      ambient_noise_multiplier: 1.0
+    acoustic:
+      range_m: 160.0
+      rate_hz: 10.0
+      detection_probability: 0.76
+      azimuth_std_deg: 4.0
+      elevation_std_deg: 3.0
+      fov_horizontal_deg: 360.0
+      fov_vertical_deg: 120.0
+      clutter_rate_hz: 0.04
+      ambient_noise_multiplier: 1.0
+
+fusion:
+  acceleration_std_mps2: 2.0
+  bearing_gate: 9.21
+  position_gate: 11.34
+  confirmation_updates: 3
+  confirmation_interval_s: 2.0
+  coast_s: 3.0
+
+monte_carlo:
+  default_runs: 10000
+  quick_runs: 10
+  default_workers: 1

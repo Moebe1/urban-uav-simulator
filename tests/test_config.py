@@ -1,0 +1,65 @@
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+import yaml
+
+from uavsim.config import load_config
+
+CONFIG_DIR = Path(__file__).parents[1] / "configs"
+
+
+def test_load_config_exposes_four_nodes_and_one_lidar() -> None:
+    config = load_config(CONFIG_DIR / "prototype.yaml")
+
+    assert len(config.sensor_nodes) == 4
+    assert sum(node.lidar is not None for node in config.sensor_nodes) == 1
+    assert config.world.size_m == (200.0, 200.0, 120.0)
+    assert config.scenario.duration_s == 60.0
+    assert config.scenario.time_step_s == 0.1
+
+
+def test_world_config_exposes_building_containment_and_scenario_shortcuts() -> None:
+    config = load_config(CONFIG_DIR / "prototype.yaml")
+
+    assert config.world.contains_building_point([40.0, 40.0, 5.0])
+    assert not config.world.contains_building_point([40.0, 40.0, 30.0])
+    assert config.duration_s == config.scenario.duration_s
+    assert config.time_step_s == config.scenario.time_step_s
+
+
+def test_load_config_preserves_locked_sensor_envelopes() -> None:
+    prototype = load_config(CONFIG_DIR / "prototype.yaml")
+    mid_tier = load_config(CONFIG_DIR / "mid_tier.yaml")
+    deployment = load_config(CONFIG_DIR / "deployment.yaml")
+
+    prototype_camera = prototype.sensor_nodes[0].camera
+    mid_camera = mid_tier.sensor_nodes[0].camera
+    deployment_camera = deployment.sensor_nodes[0].camera
+    assert prototype_camera is not None
+    assert mid_camera is not None
+    assert deployment_camera is not None
+    assert (prototype_camera.range_m, prototype_camera.rate_hz) == (130.0, 5.0)
+    assert (mid_camera.range_m, mid_camera.rate_hz) == (180.0, 5.0)
+    assert (deployment_camera.range_m, deployment_camera.rate_hz) == (240.0, 10.0)
+    assert prototype_camera.azimuth_std_rad > mid_camera.azimuth_std_rad > deployment_camera.azimuth_std_rad
+    assert prototype_camera.clutter_rate_hz > mid_camera.clutter_rate_hz > deployment_camera.clutter_rate_hz
+
+
+def test_load_config_rejects_unknown_top_level_fields(tmp_path: Path) -> None:
+    invalid = tmp_path / "invalid.yaml"
+    invalid.write_text("world: {}\nunexpected: true\n", encoding="utf-8")
+
+    with pytest.raises(ValueError, match="unknown field.*unexpected"):
+        load_config(invalid)
+
+
+def test_load_config_rejects_invalid_numeric_ranges(tmp_path: Path) -> None:
+    invalid = tmp_path / "invalid.yaml"
+    document = yaml.safe_load((CONFIG_DIR / "prototype.yaml").read_text(encoding="utf-8"))
+    document["scenario"]["time_step_s"] = 0
+    invalid.write_text(yaml.safe_dump(document), encoding="utf-8")
+
+    with pytest.raises(ValueError, match="time_step_s"):
+        load_config(invalid)
