@@ -69,6 +69,48 @@ def test_two_separated_bearings_initialize_without_lidar() -> None:
     np.testing.assert_allclose(estimate.state[:3], [50.0, 50.0, 25.0], atol=0.5)
 
 
+def test_bearing_initialization_excludes_nonmatching_timestamps_and_records_outcomes() -> None:
+    """Catches stale or future bearings contributing to the synchronized initialization solve."""
+
+    from uavsim.fusion.ekf import Tracker
+
+    tracker = Tracker(_config(), NODES, world_size_m=WORLD_SIZE)
+    west, south = _triangulating_bearings(timestamp=1.0)
+    stale = FusionObservation(0.0, "west", Modality.CAMERA, west.measurement, west.covariance, 1.0)
+    future = FusionObservation(2.0, "south", Modality.CAMERA, south.measurement, south.covariance, 1.0)
+
+    estimate = tracker.process(1.0, [stale, west, south, future])
+
+    assert estimate is not None
+    np.testing.assert_allclose(estimate.state[:3], [50.0, 50.0, 25.0], atol=0.5)
+    assert [outcome.accepted for outcome in tracker.last_associations] == [False, True, True, False]
+    assert [outcome.reason for outcome in tracker.last_associations] == ["stale", "initialized", "initialized", "stale"]
+
+
+def test_bearing_initialization_selects_one_highest_confidence_observation_per_sensor() -> None:
+    """Catches duplicate bearing clutter overweighting the least-squares initialization point."""
+
+    from uavsim.fusion.ekf import Tracker
+
+    tracker = Tracker(_config(), NODES, world_size_m=WORLD_SIZE)
+    west, south = _triangulating_bearings()
+    duplicate_clutter = FusionObservation(
+        0.0,
+        "west",
+        Modality.CAMERA,
+        np.array([np.pi / 2.0, 0.0]),
+        west.covariance,
+        0.1,
+    )
+
+    estimate = tracker.process(0.0, [duplicate_clutter, west, south])
+
+    assert estimate is not None
+    np.testing.assert_allclose(estimate.state[:3], [50.0, 50.0, 25.0], atol=0.5)
+    assert [outcome.accepted for outcome in tracker.last_associations] == [False, True, True]
+    assert [outcome.reason for outcome in tracker.last_associations] == ["not_selected", "initialized", "initialized"]
+
+
 def test_triangulation_rejects_solution_outside_supplied_world_bounds() -> None:
     """Catches accepting a mathematically valid ray intersection below the configured world."""
 

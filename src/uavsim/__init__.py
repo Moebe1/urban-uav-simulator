@@ -2,6 +2,7 @@
 
 from .config import SimulatorConfig, load_config
 from .contracts import (
+    AssociationOutcome,
     FusionObservation,
     Modality,
     Observation,
@@ -12,6 +13,7 @@ from .contracts import (
 from .seeding import derive_seed, rng_for
 
 __all__ = [
+    "AssociationOutcome",
     "FusionObservation",
     "Modality",
     "Observation",

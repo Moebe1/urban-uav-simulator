@@ -142,6 +142,37 @@ class FusionObservation:
         )
 
 
+@dataclass(frozen=True, slots=True)
+class AssociationOutcome:
+    """Fusion-safe audit result for one input observation."""
+
+    input_index: int
+    timestamp: float
+    sensor_id: str
+    modality: Modality
+    accepted: bool
+    innovation_distance: float | None
+    reason: str
+
+    def __post_init__(self) -> None:
+        if isinstance(self.input_index, bool) or not isinstance(self.input_index, int) or self.input_index < 0:
+            raise ValueError("input_index must be a non-negative integer")
+        object.__setattr__(self, "timestamp", _finite_scalar(self.timestamp, "timestamp", minimum=0.0))
+        object.__setattr__(self, "sensor_id", _sensor_id(self.sensor_id))
+        object.__setattr__(self, "modality", _modality(self.modality))
+        if not isinstance(self.accepted, (bool, np.bool_)):
+            raise ValueError("accepted must be a boolean")
+        object.__setattr__(self, "accepted", bool(self.accepted))
+        if self.innovation_distance is not None:
+            object.__setattr__(
+                self,
+                "innovation_distance",
+                _finite_scalar(self.innovation_distance, "innovation_distance", minimum=0.0),
+            )
+        if not isinstance(self.reason, str) or not self.reason.strip():
+            raise ValueError("reason must be a non-empty string")
+
+
 @dataclass(frozen=True, slots=True, eq=False)
 class Observation:
     """Evaluator observation envelope, including clutter metadata."""

@@ -8,7 +8,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from ..config import FusionConfig
-from ..contracts import FusionObservation, Modality, SensorNode, TrackEstimate
+from ..contracts import AssociationOutcome, FusionObservation, Modality, SensorNode, TrackEstimate
 from .initialization import triangulate_bearings
 
 
@@ -98,14 +98,16 @@ class Tracker:
         if self.world_size_m.shape != (3,) or np.any(self.world_size_m <= 0.0):
             raise ValueError("world_size_m must contain three positive dimensions")
         self.current: TrackEstimate | None = None
+        self.last_associations: tuple[AssociationOutcome, ...] = ()
         self._last_accepted_timestamp: float | None = None
         self._accepted_timestamps: list[float] = []
 
     def process(self, timestamp: float, observations: Sequence[FusionObservation]) -> TrackEstimate | None:
         """Predict to ``timestamp`` and apply the best candidate for each modality."""
 
+        outcomes = self._initial_outcomes(timestamp, observations)
         if self.current is None:
-            return self._initialize(timestamp, observations)
+            return self._initialize(timestamp, observations, outcomes)
 
         dt = timestamp - self.current.timestamp
         if dt < 0.0:
@@ -115,6 +117,11 @@ class Tracker:
             and timestamp - self._last_accepted_timestamp > self.config.coast_s
         ):
             self.current = None
+            self._publish_outcomes(
+                observations,
+                outcomes,
+                default_reason="track_expired",
+            )
             return None
 
         state, covariance = predict(
@@ -123,10 +130,10 @@ class Tracker:
         accepted_sensor_id: str | None = None
         accepted_distance: float | None = None
         for modality in sorted(Modality, key=lambda value: value.value):
-            candidate = self._associate(state, covariance, modality, timestamp, observations)
+            candidate = self._associate(state, covariance, modality, timestamp, observations, outcomes)
             if candidate is None:
                 continue
-            observation, expected, jacobian, is_bearing = candidate
+            input_index, observation, expected, jacobian, is_bearing = candidate
             state, covariance, accepted_distance = _joseph_update(
                 state,
                 covariance,
@@ -139,6 +146,13 @@ class Tracker:
             accepted_sensor_id = observation.sensor_id
             self._last_accepted_timestamp = timestamp
             self._record_accepted_update(timestamp)
+            outcomes[input_index] = self._outcome(
+                input_index,
+                observation,
+                accepted=True,
+                innovation_distance=accepted_distance,
+                reason="accepted",
+            )
 
         self.current = TrackEstimate(
             timestamp=timestamp,
@@ -149,28 +163,71 @@ class Tracker:
             innovation_distance=accepted_distance,
             association_accepted=accepted_sensor_id is not None,
         )
+        self._publish_outcomes(observations, outcomes, default_reason="not_selected")
         return self.current
 
-    def _initialize(self, timestamp: float, observations: Sequence[FusionObservation]) -> TrackEstimate | None:
+    def _initialize(
+        self,
+        timestamp: float,
+        observations: Sequence[FusionObservation],
+        outcomes: list[AssociationOutcome | None],
+    ) -> TrackEstimate | None:
         candidates = sorted(
             (
-                item
-                for item in observations
-                if item.timestamp == timestamp and item.modality is Modality.LIDAR and item.sensor_id in self.nodes
+                (input_index, item)
+                for input_index, item in enumerate(observations)
+                if outcomes[input_index] is None and item.modality is Modality.LIDAR
             ),
-            key=lambda item: (-item.confidence, item.sensor_id),
+            key=lambda item: (-item[1].confidence, item[1].sensor_id, item[0]),
         )
         if candidates:
-            observation = candidates[0]
+            input_index, observation = candidates[0]
             position = observation.measurement
             position_covariance = observation.covariance
             sensor_id: str | None = observation.sensor_id
+            outcomes[input_index] = self._outcome(
+                input_index,
+                observation,
+                accepted=True,
+                innovation_distance=0.0,
+                reason="initialized",
+            )
+            for other_index, other in candidates[1:]:
+                outcomes[other_index] = self._outcome(
+                    other_index,
+                    other,
+                    accepted=False,
+                    innovation_distance=None,
+                    reason="not_selected",
+                )
         else:
-            position = triangulate_bearings(observations, self._node_sequence, tuple(self.world_size_m))
+            bearing_indices = self._bearing_initialization_indices(observations, outcomes)
+            position = triangulate_bearings(
+                [observations[input_index] for input_index in bearing_indices],
+                self._node_sequence,
+                tuple(self.world_size_m),
+            )
             if position is None:
+                for input_index in bearing_indices:
+                    outcomes[input_index] = self._outcome(
+                        input_index,
+                        observations[input_index],
+                        accepted=False,
+                        innovation_distance=None,
+                        reason="initialization_failed",
+                    )
+                self._publish_outcomes(observations, outcomes, default_reason="not_selected")
                 return None
             position_covariance = np.eye(3, dtype=np.float64) * 25.0
             sensor_id = None
+            for input_index in bearing_indices:
+                outcomes[input_index] = self._outcome(
+                    input_index,
+                    observations[input_index],
+                    accepted=True,
+                    innovation_distance=0.0,
+                    reason="initialized",
+                )
         covariance = np.eye(6, dtype=np.float64) * 100.0
         covariance[:3, :3] = position_covariance
         self._last_accepted_timestamp = timestamp
@@ -184,7 +241,56 @@ class Tracker:
             innovation_distance=0.0,
             association_accepted=True,
         )
+        self._publish_outcomes(observations, outcomes, default_reason="not_selected")
         return self.current
+
+    def _bearing_initialization_indices(
+        self, observations: Sequence[FusionObservation], outcomes: list[AssociationOutcome | None]
+    ) -> list[int]:
+        grouped: dict[tuple[str, Modality], list[int]] = {}
+        for input_index, observation in enumerate(observations):
+            if outcomes[input_index] is not None or observation.modality not in (Modality.CAMERA, Modality.ACOUSTIC):
+                continue
+            grouped.setdefault((observation.sensor_id, observation.modality), []).append(input_index)
+        selected_by_group: list[int] = []
+        for input_indices in grouped.values():
+            selected = min(input_indices, key=lambda index: (-observations[index].confidence, index))
+            selected_by_group.append(selected)
+            for input_index in input_indices:
+                if input_index != selected:
+                    outcomes[input_index] = self._outcome(
+                        input_index,
+                        observations[input_index],
+                        accepted=False,
+                        innovation_distance=None,
+                        reason="not_selected",
+                    )
+        selected_by_sensor: dict[str, int] = {}
+        for input_index in selected_by_group:
+            observation = observations[input_index]
+            existing = selected_by_sensor.get(observation.sensor_id)
+            if existing is None or (-observation.confidence, input_index) < (
+                -observations[existing].confidence,
+                existing,
+            ):
+                if existing is not None:
+                    outcomes[existing] = self._outcome(
+                        existing,
+                        observations[existing],
+                        accepted=False,
+                        innovation_distance=None,
+                        reason="not_selected",
+                    )
+                selected_by_sensor[observation.sensor_id] = input_index
+            else:
+                outcomes[input_index] = self._outcome(
+                    input_index,
+                    observation,
+                    accepted=False,
+                    innovation_distance=None,
+                    reason="not_selected",
+                )
+        return list(selected_by_sensor.values())
 
     def _record_accepted_update(self, timestamp: float) -> None:
         self._accepted_timestamps.append(timestamp)
@@ -201,11 +307,15 @@ class Tracker:
         modality: Modality,
         timestamp: float,
         observations: Sequence[FusionObservation],
-    ) -> tuple[FusionObservation, NDArray[np.float64], NDArray[np.float64], bool] | None:
-        ranked: list[tuple[float, str, FusionObservation, NDArray[np.float64], NDArray[np.float64], bool]] = []
-        for observation in observations:
+        outcomes: list[AssociationOutcome | None],
+    ) -> tuple[int, FusionObservation, NDArray[np.float64], NDArray[np.float64], bool] | None:
+        ranked: list[
+            tuple[float, str, int, FusionObservation, NDArray[np.float64], NDArray[np.float64], bool, float]
+        ] = []
+        for input_index, observation in enumerate(observations):
             if (
-                observation.timestamp != timestamp
+                outcomes[input_index] is not None
+                or observation.timestamp != timestamp
                 or observation.modality is not modality
                 or observation.sensor_id not in self.nodes
             ):
@@ -231,16 +341,98 @@ class Tracker:
                     (
                         distance / max(observation.confidence, 0.05),
                         observation.sensor_id,
+                        input_index,
                         observation,
                         expected,
                         jacobian,
                         is_bearing,
+                        distance,
                     )
+                )
+            else:
+                outcomes[input_index] = self._outcome(
+                    input_index,
+                    observation,
+                    accepted=False,
+                    innovation_distance=distance,
+                    reason="out_of_gate",
                 )
         if not ranked:
             return None
-        _, _, observation, expected, jacobian, is_bearing = min(ranked, key=lambda item: (item[0], item[1]))
-        return observation, expected, jacobian, is_bearing
+        selected = min(ranked, key=lambda item: (item[0], item[1]))
+        for _, _, input_index, observation, _, _, _, distance in ranked:
+            if input_index != selected[2]:
+                outcomes[input_index] = self._outcome(
+                    input_index,
+                    observation,
+                    accepted=False,
+                    innovation_distance=distance,
+                    reason="not_selected",
+                )
+        _, _, input_index, observation, expected, jacobian, is_bearing, _ = selected
+        return input_index, observation, expected, jacobian, is_bearing
+
+    def _initial_outcomes(
+        self, timestamp: float, observations: Sequence[FusionObservation]
+    ) -> list[AssociationOutcome | None]:
+        outcomes: list[AssociationOutcome | None] = [None] * len(observations)
+        for input_index, observation in enumerate(observations):
+            if observation.timestamp != timestamp:
+                outcomes[input_index] = self._outcome(
+                    input_index,
+                    observation,
+                    accepted=False,
+                    innovation_distance=None,
+                    reason="stale",
+                )
+            elif observation.sensor_id not in self.nodes:
+                outcomes[input_index] = self._outcome(
+                    input_index,
+                    observation,
+                    accepted=False,
+                    innovation_distance=None,
+                    reason="unknown_sensor",
+                )
+        return outcomes
+
+    @staticmethod
+    def _outcome(
+        input_index: int,
+        observation: FusionObservation,
+        *,
+        accepted: bool,
+        innovation_distance: float | None,
+        reason: str,
+    ) -> AssociationOutcome:
+        return AssociationOutcome(
+            input_index=input_index,
+            timestamp=observation.timestamp,
+            sensor_id=observation.sensor_id,
+            modality=observation.modality,
+            accepted=accepted,
+            innovation_distance=innovation_distance,
+            reason=reason,
+        )
+
+    def _publish_outcomes(
+        self,
+        observations: Sequence[FusionObservation],
+        outcomes: list[AssociationOutcome | None],
+        *,
+        default_reason: str,
+    ) -> None:
+        self.last_associations = tuple(
+            outcome
+            if outcome is not None
+            else self._outcome(
+                input_index,
+                observation,
+                accepted=False,
+                innovation_distance=None,
+                reason=default_reason,
+            )
+            for input_index, (observation, outcome) in enumerate(zip(observations, outcomes, strict=True))
+        )
 
 
 __all__ = ["Tracker", "bearing_jacobian", "bearing_measurement", "predict"]

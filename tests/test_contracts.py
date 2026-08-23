@@ -6,6 +6,7 @@ import numpy as np
 import pytest
 
 from uavsim.contracts import (
+    AssociationOutcome,
     FusionObservation,
     Modality,
     Observation,
@@ -13,6 +14,26 @@ from uavsim.contracts import (
     TrackEstimate,
     TruthSample,
 )
+
+
+def test_association_outcome_is_immutable_and_fusion_safe() -> None:
+    """Catches an audit outcome that leaks evaluator metadata or can be changed after association."""
+
+    outcome = AssociationOutcome(
+        input_index=2,
+        timestamp=1.0,
+        sensor_id="camera-1",
+        modality=Modality.CAMERA,
+        accepted=False,
+        innovation_distance=12.5,
+        reason="out_of_gate",
+    )
+
+    assert outcome.input_index == 2
+    assert not hasattr(outcome, "is_clutter")
+    assert not hasattr(outcome, "truth")
+    with pytest.raises(FrozenInstanceError):
+        outcome.accepted = True  # type: ignore[misc]
 
 
 def test_observation_strips_evaluation_metadata_before_fusion() -> None:

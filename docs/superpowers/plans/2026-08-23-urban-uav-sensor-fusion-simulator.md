@@ -383,8 +383,9 @@ git commit -m "feat: simulate bearing and lidar observations"
 - Consumes: `FusionObservation`, sensor-node positions, and fusion config.
 - Produces: `bearing_measurement(state, sensor_position) -> ndarray`.
 - Produces: `bearing_jacobian(state, sensor_position) -> ndarray`.
-- Produces: `triangulate_bearings(observations, nodes) -> ndarray | None`.
-- Produces: `Tracker.process(timestamp, observations) -> TrackEstimate | None`.
+- Produces: `triangulate_bearings(observations, nodes, world_size_m) -> ndarray | None`.
+- Produces: `AssociationOutcome(input_index, timestamp, sensor_id, modality, accepted, innovation_distance, reason)` with no truth or clutter metadata.
+- Produces: `Tracker(config, nodes, world_size_m)`, `Tracker.process(timestamp, observations) -> TrackEstimate | None`, and `Tracker.last_associations -> tuple[AssociationOutcome, ...]` aligned to the input batch.
 
 - [ ] **Step 1: Write failing prediction and Jacobian tests**
 
