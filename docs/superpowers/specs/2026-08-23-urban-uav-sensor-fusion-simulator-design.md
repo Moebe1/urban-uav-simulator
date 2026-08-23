@@ -54,7 +54,7 @@ urban-uav-sim/
 │   ├── prototype.yaml
 │   ├── mid_tier.yaml
 │   └── deployment.yaml
-├── src/uavsim/
+├── uavsim/
 │   ├── config.py
 │   ├── contracts.py
 │   ├── truth.py

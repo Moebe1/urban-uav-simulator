@@ -106,11 +106,18 @@ def test_openapi_declares_stable_job_errors(client: TestClient) -> None:
             }
 
 
-def test_uv_run_imports_server_from_repository_root() -> None:
-    """Catches a runnable project environment that cannot import the API package."""
+def test_uv_run_imports_project_and_server_from_repository_root() -> None:
+    """Catches a packaged simulator that imports only through the server shim."""
 
     result = subprocess.run(
-        ["uv", "run", "python", "-c", "import server.app; print('server import ok')"],
+        [
+            "uv",
+            "run",
+            "python",
+            "-c",
+            "import sys; before = sys.path.copy(); import uavsim; import server.app; "
+            "assert sys.path == before; print('imports ok')",
+        ],
         cwd=Path(__file__).parents[1],
         env={**os.environ, "UV_CACHE_DIR": "/private/tmp/uavsim-uv-cache"},
         capture_output=True,
@@ -119,4 +126,4 @@ def test_uv_run_imports_server_from_repository_root() -> None:
     )
 
     assert result.returncode == 0, result.stderr
-    assert result.stdout.strip() == "server import ok"
+    assert result.stdout.strip() == "imports ok"
