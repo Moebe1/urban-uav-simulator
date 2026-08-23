@@ -15,7 +15,7 @@ from .evaluation.monte_carlo import ALL, CampaignRequest, run_campaign
 from .simulation import run_simulation
 
 app = typer.Typer(no_args_is_help=True)
-_CONFIG_DIR = Path(__file__).resolve().parents[2] / "configs"
+_CONFIG_DIR = Path(__file__).resolve().parents[1] / "configs"
 
 
 @app.command()
