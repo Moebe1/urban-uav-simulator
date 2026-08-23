@@ -8,7 +8,7 @@ const replay: Replay = {
   job_id: 'job-42', run_id: 3, ablation: 'no_camera', duration_s: 10, world_size_m: [200, 200, 60],
   buildings: [{ x_min: 40, x_max: 60, y_min: 40, y_max: 70, height_m: 30 }],
   sensor_nodes: [],
-  run_metrics: { detection_time_s: 12.7, position_rmse_m: 42.7, track_availability: 0.75, accepted_false_alarms_per_min: 0.2, false_track: false },
+  preset: 'prototype', run_metrics: { detection_time_s: 12.7, position_rmse_m: 42.7, track_availability: 0.75, accepted_false_alarms_per_min: 0.2, false_track: false },
   truth: [
     { timestamp: 0, uav_id: 'uav-1', state: [0, 0, 20, 0, 0, 0] },
     { timestamp: 1, uav_id: 'uav-1', state: [10, 20, 20, 0, 0, 0] },

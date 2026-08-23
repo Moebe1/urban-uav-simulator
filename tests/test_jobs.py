@@ -155,6 +155,7 @@ def test_replay_reports_the_replayed_runs_evaluated_metrics(client: TestClient) 
     _wait_for_terminal_status(client, job_id)
     payload = client.get(f"/api/runs/{job_id}/replay").json()
 
+    assert payload["preset"] == "prototype"
     metrics = payload["run_metrics"]
     assert set(metrics) == {
         "detection_time_s",

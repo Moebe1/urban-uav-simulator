@@ -203,6 +203,7 @@ class ReplayRunMetricsDTO(_StrictModel):
 
 class ReplayDTO(_StrictModel):
     job_id: str
+    preset: PresetName
     run_id: int
     ablation: AblationName
     duration_s: float

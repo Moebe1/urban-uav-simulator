@@ -54,6 +54,7 @@ describe('MissionOverview', () => {
     render(<MissionOverview api={api} pollIntervalMs={60_000} onJobSelected={onJobSelected} />)
 
     await user.selectOptions(await screen.findByLabelText(/sensor tier/i), 'prototype')
+    expect(screen.getByRole('option', { name: /prototype — low-cost sensors/i })).toBeInTheDocument()
     await user.clear(screen.getByLabelText(/root seed/i))
     await user.type(screen.getByLabelText(/root seed/i), '42')
     await user.click(screen.getByRole('button', { name: /launch simulation/i }))

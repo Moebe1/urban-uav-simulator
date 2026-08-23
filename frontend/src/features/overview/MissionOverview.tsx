@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { ApiError, api as defaultApi, type ConfigSummary, type Job, type PresetName, type SimulatorApi } from '../../api'
+import { ApiError, api as defaultApi, PRESET_LABELS, type ConfigSummary, type Job, type PresetName, type SimulatorApi } from '../../api'
 import { useCampaign } from '../../app/store'
 
 const MAX_SAFE_SEED = Number.MAX_SAFE_INTEGER
@@ -79,7 +79,7 @@ export function MissionOverview({ api = defaultApi, pollIntervalMs = 1_000, sele
         <label>
           <span>Sensor tier</span>
           <select value={preset} onChange={(event) => changePreset(event.target.value as PresetName)} disabled={!configs.length}>
-            {configs.map((item) => <option value={item.name} key={item.name}>{item.name.replace('_', ' ')}</option>)}
+            {configs.map((item) => <option value={item.name} key={item.name}>{PRESET_LABELS[item.name]}</option>)}
           </select>
         </label>
         <label>

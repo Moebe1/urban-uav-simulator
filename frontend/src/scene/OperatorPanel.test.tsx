@@ -7,7 +7,7 @@ import { sampleReplay } from './replay'
 const replay: Replay = {
   job_id: 'job-42', run_id: 3, ablation: 'full', duration_s: 10, world_size_m: [200, 200, 60],
   buildings: [], sensor_nodes: [],
-  run_metrics: { detection_time_s: 12.7, position_rmse_m: 42.7, track_availability: 0.75, accepted_false_alarms_per_min: 0.2, false_track: false },
+  preset: 'prototype', run_metrics: { detection_time_s: 12.7, position_rmse_m: 42.7, track_availability: 0.75, accepted_false_alarms_per_min: 0.2, false_track: false },
   truth: [
     { timestamp: 0, uav_id: 'uav-1', state: [0, 0, 20, 0, 0, 0] },
     { timestamp: 1, uav_id: 'uav-1', state: [10, 20, 20, 0, 0, 0] },
@@ -45,15 +45,16 @@ describe('OperatorPanel', () => {
 
     const panel = screen.getByRole('region', { name: /track status/i })
     expect(within(panel).getByText(/run outcome/i)).toBeVisible()
-    expect(within(panel).getByText(/detected at 12\.7 s · RMSE 42\.7 m · availability 75% · no false track/i)).toBeVisible()
+    expect(within(panel).getByText(/first pinned within 20 m .* at 12\.7 s · typical error 42\.7 m · tracked 75% of the time/i)).toBeVisible()
+    expect(within(panel).queryByText(/no false track/i)).toBeNull()
   })
 
   it('states a censored detection outcome honestly', () => {
     const failed: Replay = { ...replay, run_metrics: { ...replay.run_metrics, detection_time_s: null, position_rmse_m: null, false_track: true } }
     render(<OperatorPanel replay={failed} frame={sampleReplay(failed, 1)} />)
 
-    expect(screen.getByText(/never validly detected/i)).toBeVisible()
-    expect(screen.getByText(/false track/i)).toBeVisible()
+    expect(screen.getByText(/never came within 20 m/i)).toBeVisible()
+    expect(screen.getByText(/confirmed a track that was never near it/i)).toBeVisible()
   })
 
   it('keeps raw tracker codes out of primary copy but available as technical detail', () => {

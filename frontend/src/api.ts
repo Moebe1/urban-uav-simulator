@@ -104,8 +104,15 @@ export interface Coverage {
   camera_boresight_azimuth_rad: number | null
 }
 
+export const PRESET_LABELS: Record<PresetName, string> = {
+  prototype: 'Prototype — low-cost sensors',
+  mid_tier: 'Mid-tier — better optics and arrays',
+  deployment: 'High-end — ambitious hardware',
+}
+
 export interface Replay {
   job_id: string
+  preset: PresetName
   run_id: number
   ablation: AblationName
   duration_s: number

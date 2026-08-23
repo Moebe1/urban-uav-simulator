@@ -158,7 +158,7 @@ class JobManager:
             job = self._job(job_id)
             if job.status != "completed" or job.result is None:
                 raise ResultsNotReady(job_id)
-            return _replay_dto(job.job_id, job.result)
+            return _replay_dto(job.job_id, job.request.preset, job.result)
 
     def cancel(self, job_id: str) -> JobDTO:
         with self._lock:
@@ -325,7 +325,7 @@ def _distribution_dto(value: object) -> DistributionDTO:
     )
 
 
-def _replay_dto(job_id: str, result: CampaignResult) -> ReplayDTO:
+def _replay_dto(job_id: str, preset: str, result: CampaignResult) -> ReplayDTO:
     replay = result.replay.replay
     if replay is None:
         raise ResultsNotReady(job_id)
@@ -334,6 +334,7 @@ def _replay_dto(job_id: str, result: CampaignResult) -> ReplayDTO:
         config = config.without(result.request.replay_ablation.removeprefix("no_"))
     return ReplayDTO(
         job_id=job_id,
+        preset=preset,
         run_id=result.request.replay_run_id,
         ablation=result.request.replay_ablation,
         duration_s=config.duration_s,

@@ -38,10 +38,13 @@ export function SceneLegend() {
 }
 
 function describeRunOutcome(metrics: Replay['run_metrics']): string {
-  const falseTrack = metrics.false_track ? 'false track confirmed' : 'no false track'
-  if (metrics.detection_time_s === null) return `Never validly detected within 20 m · ${falseTrack}`
-  const rmse = metrics.position_rmse_m === null ? 'RMSE unavailable' : `RMSE ${metrics.position_rmse_m.toFixed(1)} m`
-  return `Detected at ${metrics.detection_time_s.toFixed(1)} s · ${rmse} · availability ${(metrics.track_availability * 100).toFixed(0)}% · ${falseTrack}`
+  if (metrics.detection_time_s === null) {
+    return metrics.false_track
+      ? 'Never came within 20 m of the real drone — the tracker confirmed a track that was never near it (a false track)'
+      : 'Never came within 20 m of the real drone'
+  }
+  const rmse = metrics.position_rmse_m === null ? 'typical error unavailable' : `typical error ${metrics.position_rmse_m.toFixed(1)} m`
+  return `First pinned within 20 m of the real drone at ${metrics.detection_time_s.toFixed(1)} s · ${rmse} · tracked ${(metrics.track_availability * 100).toFixed(0)}% of the time after that`
 }
 
 function capitalize(value: string): string {
