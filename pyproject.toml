@@ -27,7 +27,10 @@ uavsim = "uavsim.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["."]
-include = ["uavsim*"]
+include = ["uavsim*", "server*", "configs"]
+
+[tool.setuptools.package-data]
+configs = ["*.yaml"]
 
 [tool.pytest.ini_options]
 addopts = "-q"

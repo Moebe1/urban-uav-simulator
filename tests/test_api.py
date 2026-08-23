@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 import os
+import shutil
 import subprocess
 import time
+import zipfile
 from pathlib import Path
 from typing import Callable, Iterator
 
@@ -127,3 +129,36 @@ def test_uv_run_imports_project_and_server_from_repository_root() -> None:
 
     assert result.returncode == 0, result.stderr
     assert result.stdout.strip() == "imports ok"
+
+
+def test_built_wheel_contains_service_without_test_or_frontend_packages(tmp_path: Path) -> None:
+    """Catches a distributable wheel that omits the Uvicorn service package."""
+
+    source_root = Path(__file__).parents[1]
+    project = tmp_path / "project"
+    project.mkdir()
+    shutil.copy2(source_root / "pyproject.toml", project / "pyproject.toml")
+    shutil.copytree(source_root / "uavsim", project / "uavsim", ignore=shutil.ignore_patterns("__pycache__"))
+    shutil.copytree(source_root / "server", project / "server", ignore=shutil.ignore_patterns("__pycache__"))
+    shutil.copytree(source_root / "configs", project / "configs", ignore=shutil.ignore_patterns("__pycache__"))
+
+    result = subprocess.run(
+        ["uv", "build", "--wheel", "--out-dir", str(tmp_path / "wheel")],
+        cwd=project,
+        env={**os.environ, "UV_CACHE_DIR": "/private/tmp/uavsim-uv-cache"},
+        capture_output=True,
+        check=False,
+        text=True,
+    )
+
+    assert result.returncode == 0, result.stderr
+    wheel = next((tmp_path / "wheel").glob("uavsim-*.whl"))
+    with zipfile.ZipFile(wheel) as archive:
+        contents = set(archive.namelist())
+
+    assert "uavsim/__init__.py" in contents
+    assert "server/__init__.py" in contents
+    assert "server/app.py" in contents
+    assert "configs/prototype.yaml" in contents
+    assert not any(path.startswith("tests/") for path in contents)
+    assert not any(path.startswith("frontend/") for path in contents)
