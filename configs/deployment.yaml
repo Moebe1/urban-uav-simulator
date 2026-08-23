@@ -169,6 +169,7 @@ fusion:
   confirmation_updates: 3
   confirmation_interval_s: 2.0
   coast_s: 3.0
+  cue_only_modalities: [rf]
 
 monte_carlo:
   default_runs: 10000

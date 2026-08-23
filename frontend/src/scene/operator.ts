@@ -10,6 +10,7 @@ const REASONS: Record<string, string> = {
   stale: 'Rejected: the observation arrived out of time order.',
   unknown_sensor: 'Rejected: the sensor is not registered with the tracker.',
   track_expired: 'The track ended: no observation was accepted within the coast window.',
+  cue_only: 'Used for cueing only: this sensor is too coarse to refine an already-confirmed track.',
 }
 
 export function describeReason(reason: string, modality: Modality): string {

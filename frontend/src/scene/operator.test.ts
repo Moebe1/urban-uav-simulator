@@ -33,7 +33,7 @@ describe('describeReason', () => {
   })
 
   it('never leaks raw underscore codes for any tracker reason', () => {
-    const reasons = ['accepted', 'initialized', 'initialization_failed', 'not_selected', 'out_of_gate', 'stale', 'unknown_sensor', 'track_expired']
+    const reasons = ['accepted', 'initialized', 'initialization_failed', 'not_selected', 'out_of_gate', 'stale', 'unknown_sensor', 'track_expired', 'cue_only']
     for (const reason of reasons) {
       const text = describeReason(reason, 'acoustic')
       expect(text.length).toBeGreaterThan(10)

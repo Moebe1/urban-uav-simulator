@@ -277,8 +277,17 @@ class FusionConfig:
     confirmation_updates: int
     confirmation_interval_s: float
     coast_s: float
+    cue_only_modalities: tuple[Modality, ...] = ()
 
     def __post_init__(self) -> None:
+        cue_only = tuple(
+            item if isinstance(item, Modality) else Modality(item) for item in self.cue_only_modalities
+        )
+        if len(set(cue_only)) != len(cue_only):
+            raise ValueError("cue_only_modalities must be unique")
+        if Modality.LIDAR in cue_only:
+            raise ValueError("cue_only_modalities must not include lidar")
+        object.__setattr__(self, "cue_only_modalities", cue_only)
         object.__setattr__(
             self, "acceleration_std_mps2", _finite(self.acceleration_std_mps2, "acceleration_std_mps2", minimum=0.0)
         )
@@ -511,6 +520,7 @@ def load_config(path: Path) -> SimulatorConfig:
             "confirmation_updates",
             "confirmation_interval_s",
             "coast_s",
+            "cue_only_modalities",
         },
         "fusion",
     )
@@ -521,6 +531,7 @@ def load_config(path: Path) -> SimulatorConfig:
         confirmation_updates=_required(fusion_raw, "confirmation_updates"),
         confirmation_interval_s=_required(fusion_raw, "confirmation_interval_s"),
         coast_s=_required(fusion_raw, "coast_s"),
+        cue_only_modalities=tuple(fusion_raw.get("cue_only_modalities", ())),
     )
 
     monte_carlo_raw = _mapping(_required(document, "monte_carlo"), "monte_carlo")

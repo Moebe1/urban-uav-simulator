@@ -131,7 +131,21 @@ class Tracker:
         )
         accepted_sensor_id: str | None = None
         accepted_distance: float | None = None
+        confirmed_before = self.current.confirmed
         for modality in sorted(Modality, key=lambda value: value.value):
+            if confirmed_before and modality in self.config.cue_only_modalities:
+                # Cue-only modalities may acquire and confirm a track, but their
+                # coarse measurements never correct a confirmed state.
+                for input_index, observation in enumerate(observations):
+                    if outcomes[input_index] is None and observation.modality is modality:
+                        outcomes[input_index] = self._outcome(
+                            input_index,
+                            observation,
+                            accepted=False,
+                            innovation_distance=None,
+                            reason="cue_only",
+                        )
+                continue
             candidate = self._associate(state, covariance, modality, timestamp, observations, outcomes)
             if candidate is None:
                 continue

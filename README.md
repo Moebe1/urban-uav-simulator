@@ -14,6 +14,7 @@ The local interface includes campaign control, a WebGPU-first 3D replay with Web
 - Per-run RF-silent autonomous drones (passive RF hears nothing; configured probability per preset)
 - Missed detections, Poisson clutter, covariance, confidence, and occlusion
 - Six-state EKF: `[px, py, pz, vx, vy, vz]`
+- Cue-only fusion policy: RF bearings acquire and confirm tracks but never refine a confirmed state (`fusion.cue_only_modalities`, measured to cut detection failures, false tracks, and the RMSE tail at a small median cost)
 - Full, no-camera, no-acoustic, no-LiDAR, and no-RF paired campaigns
 - Reproducible execution from one root seed, independent of worker scheduling
 - FastAPI job service, React/TypeScript analysis UI, JSON/CSV artifacts
