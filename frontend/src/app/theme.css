@@ -97,6 +97,46 @@ button:disabled { cursor: not-allowed; opacity: .5; }
 .replay-control-row output { color: #e8ece8; font-size: .72rem; margin-left: auto; }
 .replay-controls input[type='range'] { accent-color: #2fa9a0; min-height: 20px; padding: 0; width: 100%; }
 
+.campaign-links { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.analysis-view { background: #263238; border-top: 2px solid #2fa9a0; overflow-x: hidden; padding: 26px; }
+.analysis-heading { align-items: end; display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; }
+.analysis-note { color: #b7c1bd; font-size: .8rem; line-height: 1.55; margin: 14px 0 22px; max-width: 78ch; }
+.direction { color: #b7c1bd; display: block; font-family: 'JetBrains Mono', monospace; font-size: .6rem; letter-spacing: .05em; text-transform: uppercase; }
+.table-scroll { overflow-x: auto; }
+.comparison-table { border-collapse: collapse; width: 100%; }
+.comparison-table caption { color: #d8b98a; font-family: 'Barlow Condensed', sans-serif; font-size: .82rem; font-weight: 600; letter-spacing: .14em; padding-bottom: 10px; text-align: left; text-transform: uppercase; }
+.comparison-table th, .comparison-table td { border-bottom: 1px solid #53605e; font-size: .78rem; font-weight: 400; padding: 10px 14px 10px 0; text-align: left; white-space: nowrap; }
+.comparison-table thead th { color: #d8b98a; font-size: .7rem; letter-spacing: .07em; text-transform: uppercase; }
+.comparison-table tbody th { color: #e8ece8; }
+.comparison-table td { color: #e8ece8; }
+.distribution-grid { display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); margin-top: 28px; }
+.metric-card { background: #1c2427; border-top: 2px solid #d8b98a; display: grid; gap: 18px; min-width: 0; padding: 18px; }
+.metric-card h3 { font-family: 'Barlow Condensed', sans-serif; font-size: 1.05rem; letter-spacing: .08em; margin: 0; text-transform: uppercase; }
+.metric-distribution { display: grid; gap: 8px; min-width: 0; }
+.metric-heading { align-items: baseline; display: flex; gap: 12px; justify-content: space-between; }
+.metric-heading h4 { font-size: .8rem; letter-spacing: .03em; margin: 0; }
+.metric-heading .direction { display: inline; }
+.histogram { background: #151b1e; display: block; height: 74px; width: 100%; }
+.histogram rect { fill: #2fa9a0; }
+.axis-strip { color: #b7c1bd; display: flex; font-size: .6rem; justify-content: space-between; margin: 0; }
+.failure-summary { display: grid; gap: 2px; margin: 0; }
+.failure-summary strong { color: #e7a84b; font-size: .76rem; }
+.failure-summary span { color: #b7c1bd; font-size: .66rem; }
+.metric-table { border-collapse: collapse; width: 100%; }
+.metric-table caption { color: #b7c1bd; font-size: .62rem; padding-bottom: 6px; text-align: left; }
+.metric-table th, .metric-table td { border-bottom: 1px solid #53605e; font-size: .72rem; font-weight: 400; padding: 6px 0; text-align: left; }
+.metric-table th { color: #b7c1bd; }
+.metric-table td { text-align: right; }
+.empty-histogram { color: #b7c1bd; font-size: .72rem; margin: 0; }
+.ablation-grid { display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+.ablation-card { background: #1c2427; border-top: 2px solid #2fa9a0; min-width: 0; padding: 18px; }
+.ablation-heading { align-items: baseline; display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; }
+.ablation-heading h3 { font-family: 'Barlow Condensed', sans-serif; font-size: 1.05rem; letter-spacing: .08em; margin: 0; text-transform: uppercase; }
+.ablation-card dl { display: grid; gap: 10px; margin: 16px 0 0; }
+.ablation-card dl div { align-items: baseline; border-bottom: 1px solid #53605e; display: flex; gap: 14px; justify-content: space-between; padding-bottom: 8px; }
+.ablation-card dt { font-size: .74rem; }
+.ablation-card dd { font-size: .84rem; margin: 0; text-align: right; white-space: nowrap; }
+
 @keyframes trace { 0%, 100% { stroke-dashoffset: 18; opacity: .55; } 50% { stroke-dashoffset: 0; opacity: 1; } }
 @keyframes scan-pulse { 0%, 100% { opacity: .2; } 50% { opacity: .6; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; transition-duration: .01ms !important; } }

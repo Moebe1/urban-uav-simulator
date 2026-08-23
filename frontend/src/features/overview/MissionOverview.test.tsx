@@ -1,5 +1,6 @@
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
 import type { ConfigSummary, Job, SimulatorApi } from '../../api'
 import { MissionOverview } from './MissionOverview'
@@ -63,6 +64,19 @@ describe('MissionOverview', () => {
     await new Promise((resolve) => setTimeout(resolve, 15))
 
     expect(api.getRun).toHaveBeenCalledTimes(callsAtTerminal)
+  })
+
+  it('links a completed campaign to replay, analytics, and ablations', async () => {
+    const completed = { ...queuedJob, status: 'completed', completed_runs: 48, results_available: true, replay_available: true } as Job
+    const api = apiStub({ getRun: vi.fn().mockResolvedValue(completed) })
+    const user = userEvent.setup()
+    render(<MemoryRouter><MissionOverview api={api} pollIntervalMs={1} /></MemoryRouter>)
+
+    await user.click(await screen.findByRole('button', { name: /launch simulation/i }))
+
+    expect(await screen.findByRole('link', { name: /3d replay/i })).toHaveAttribute('href', '/replay?job=job-42')
+    expect(screen.getByRole('link', { name: /analytics/i })).toHaveAttribute('href', '/analytics?job=job-42')
+    expect(screen.getByRole('link', { name: /ablations/i })).toHaveAttribute('href', '/ablations?job=job-42')
   })
 
   it('cancels an active campaign', async () => {

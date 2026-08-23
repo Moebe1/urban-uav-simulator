@@ -140,7 +140,11 @@ function CampaignStatus({ job, onCancel }: { job: Job | null; onCancel: () => Pr
     <div className="progress-track" aria-label={`Campaign progress ${progress}%`}><span style={{ width: `${progress}%` }} /></div>
     {job.status === 'failed' && <p>{job.error?.message ?? 'The campaign failed. Check the run inputs and try again.'}</p>}
     {job.status === 'cancelled' && <p>Campaign cancelled. Adjust the scope before launching again.</p>}
-    {job.status === 'completed' && <p>Campaign complete. Results and replay are available. {job.replay_available && <Link to={`/replay?job=${encodeURIComponent(job.job_id)}`}>Open 3D replay</Link>}</p>}
+    {job.status === 'completed' && <p className="campaign-links">Campaign complete. Results and replay are available.
+      {job.replay_available && <Link to={`/replay?job=${encodeURIComponent(job.job_id)}`}>Open 3D replay</Link>}
+      {job.results_available && <Link to={`/analytics?job=${encodeURIComponent(job.job_id)}`}>View analytics</Link>}
+      {job.results_available && <Link to={`/ablations?job=${encodeURIComponent(job.job_id)}`}>Compare ablations</Link>}
+    </p>}
     {!terminal && <button className="secondary" type="button" onClick={() => void onCancel()}>Cancel campaign</button>}
   </div>
 }
