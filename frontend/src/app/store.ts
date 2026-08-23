@@ -16,6 +16,13 @@ export function useCampaign(api: SimulatorApi, pollIntervalMs: number) {
     return generation.current
   }
 
+  function resumePolling(requestGeneration: number) {
+    setJob((currentJob) => {
+      if (generation.current !== requestGeneration || !currentJob || terminalStatuses.has(currentJob.status)) return currentJob
+      return { ...currentJob }
+    })
+  }
+
   useEffect(() => {
     if (!job || terminalStatuses.has(job.status)) return
     const controller = new AbortController()
@@ -54,7 +61,10 @@ export function useCampaign(api: SimulatorApi, pollIntervalMs: number) {
       const nextJob = await api.startRun(request)
       if (generation.current === requestGeneration) setJob(nextJob)
     } catch (nextError) {
-      if (generation.current === requestGeneration) setError(nextError)
+      if (generation.current === requestGeneration) {
+        setError(nextError)
+        resumePolling(requestGeneration)
+      }
     }
   }
 
@@ -66,7 +76,10 @@ export function useCampaign(api: SimulatorApi, pollIntervalMs: number) {
       const nextJob = await api.cancelRun(job.job_id)
       if (generation.current === requestGeneration) setJob(nextJob)
     } catch (nextError) {
-      if (generation.current === requestGeneration) setError(nextError)
+      if (generation.current === requestGeneration) {
+        setError(nextError)
+        resumePolling(requestGeneration)
+      }
     }
   }
 
