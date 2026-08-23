@@ -819,7 +819,8 @@ git commit -m "feat: add polished simulator control interface"
 **Interfaces:**
 - Consumes: bounded replay DTO with world, sensors, truth, observations, and estimates.
 - Produces: `sampleReplay(replay, time) -> ReplayFrame`.
-- Produces: WebGPU-first scene with Three.js WebGL 2 fallback and accessible replay controls.
+- Produces: replay-only association events joined by observation index/timestamp; positions/covariance interpolate continuously while discrete events are left-continuous.
+- Produces: renderer lifecycle mode `webgpu | webgl2 | summary`, with a remounted canvas at each GPU-mode transition and accessible replay controls.
 
 - [ ] **Step 1: Write failing replay interpolation and control tests**
 
@@ -828,7 +829,7 @@ it('interpolates positions but preserves discrete association state', () => {
   const frame = sampleReplay(twoFrameReplay, 0.5)
   expect(frame.truthPosition).toEqual([5, 0, 20])
   expect(frame.estimatePosition).toEqual([4.5, 0, 20])
-  expect(frame.association).toEqual(twoFrameReplay.estimates[0].association)
+  expect(frame.association).toEqual(twoFrameReplay.associations[0])
 })
 ```
 
@@ -841,15 +842,17 @@ it('supports keyboard playback and exposes current time', async () => {
 })
 ```
 
+Also prove Space does not toggle playback when focus is in an input or slider, and unit-test all three renderer lifecycle modes with the GPU renderer mocked.
+
 - [ ] **Step 2: Verify failures, implement replay sampling and controls, and verify pass**
 
 - [ ] **Step 3: Implement the Three.js scene**
 
-Use `three/webgpu` with React Three Fiber’s asynchronous renderer initialization. Render simple procedural buildings, sensor pedestals, transparent coverage cones, truth as a thin amber evaluation path, estimate as a brighter cyan path, current UAV/estimate markers, observations, grid, compass, uncertainty ellipsoid from covariance eigenvectors, orbit camera, and selection tooltips. Avoid external 3D assets.
+Use `three/webgpu` with React Three Fiber’s asynchronous renderer initialization. Keep all TypeGPU imports beneath the lazy capability boundary established in Task 8. Render simple procedural buildings, sensor pedestals, transparent coverage cones, truth as a thin amber evaluation path, estimate as a brighter cyan path, current UAV/estimate markers, observations, grid, compass, uncertainty ellipsoid from covariance eigenvectors, orbit camera, and selection tooltips. Avoid external 3D assets. The delivery bar is the base scene plus one capability-gated scan/trace effect; atmospheric noise, soft volumes, or extra uncertainty shading are optional only after fallback tests and the production build pass.
 
 - [ ] **Step 4: Add renderer error boundary and fallback behavior**
 
-If WebGPU initialization fails, request `WebGPURenderer({ forceWebGL: true })`. If canvas initialization still fails, show a useful 2D replay summary without hiding analytical views.
+If WebGPU initialization fails, transition to `webgl2`, verify WebGL 2 is actually available, and remount the canvas with a renderer-mode key before requesting `WebGPURenderer({ forceWebGL: true })`. If canvas initialization still fails, transition to `summary` and show a useful 2D replay summary without hiding analytical views. Never let a TypeGPU load or device error break the controls or summary.
 
 - [ ] **Step 5: Verify tests, type checking, and production build**
 
