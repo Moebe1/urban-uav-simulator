@@ -1,9 +1,14 @@
 import { type ReactNode } from 'react'
 import { NavLink } from 'react-router-dom'
 import { MissionOverview } from '../features/overview/MissionOverview'
+import { ReplayView } from '../features/replay/ReplayView'
 
 export function OverviewRoute() {
   return <MissionOverview />
+}
+
+export function ReplayRoute() {
+  return <ReplayView />
 }
 
 export function PlaceholderRoute({ title, children }: { title: string; children: ReactNode }) {

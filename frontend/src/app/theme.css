@@ -71,6 +71,28 @@ button:disabled { cursor: not-allowed; opacity: .5; }
 .loading { color: #b7c1bd; padding: 76px 0; text-align: center; }
 .placeholder { background: #263238; border-top: 2px solid #d8b98a; max-width: 680px; padding: 36px; }
 .placeholder p { color: #b7c1bd; line-height: 1.6; }
+.campaign-status a { color: #2fa9a0; font-weight: 600; }
+.replay-view { background: #263238; border-top: 2px solid #2fa9a0; padding: 26px; }
+.replay-heading { align-items: end; display: flex; gap: 16px; justify-content: space-between; }
+.replay-note { color: #b7c1bd; font-size: .8rem; margin: 14px 0; }
+.replay-scene { background: #151b1e; border: 1px solid #53605e; min-height: 540px; position: relative; }
+.replay-scene canvas { display: block; height: 540px !important; touch-action: none; width: 100% !important; }
+.scene-status, .selection-tooltip { background: rgba(21, 27, 30, .86); color: #b7c1bd; font-size: .66rem; margin: 0; padding: 7px 9px; position: absolute; }
+.scene-status { right: 10px; top: 10px; }
+.selection-tooltip { bottom: 10px; left: 10px; }
+.scene-failure { align-items: center; color: #b7c1bd; display: flex; height: 540px; justify-content: center; }
+.replay-summary { background: #1c2427; border: 1px solid #53605e; min-height: 360px; padding: 26px; }
+.replay-summary dl { display: grid; gap: 10px; margin: 24px 0; max-width: 620px; }
+.replay-summary dl div { border-bottom: 1px solid #53605e; display: flex; gap: 16px; justify-content: space-between; padding-bottom: 9px; }
+.replay-summary dt { color: #b7c1bd; font-size: .75rem; }
+.replay-summary dd { margin: 0; text-align: right; }
+.replay-summary > p:last-child { color: #b7c1bd; font-size: .8rem; }
+.replay-controls { border: 1px solid #53605e; border-top: 0; display: grid; gap: 12px; padding: 14px; }
+.replay-control-row { align-items: center; display: flex; flex-wrap: wrap; gap: 14px; }
+.replay-control-row label { align-items: center; color: #b7c1bd; display: flex; font-size: .75rem; gap: 8px; }
+.replay-control-row select { min-height: 34px; padding: 5px 7px; }
+.replay-control-row output { color: #e8ece8; font-size: .72rem; margin-left: auto; }
+.replay-controls input[type='range'] { accent-color: #2fa9a0; min-height: 20px; padding: 0; width: 100%; }
 
 @keyframes trace { 0%, 100% { stroke-dashoffset: 18; opacity: .55; } 50% { stroke-dashoffset: 0; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; transition-duration: .01ms !important; } }

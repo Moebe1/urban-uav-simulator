@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { Link } from 'react-router-dom'
 import { ApiError, api as defaultApi, type ConfigSummary, type Job, type PresetName, type SimulatorApi } from '../../api'
 import { useCampaign } from '../../app/store'
 
@@ -139,7 +140,7 @@ function CampaignStatus({ job, onCancel }: { job: Job | null; onCancel: () => Pr
     <div className="progress-track" aria-label={`Campaign progress ${progress}%`}><span style={{ width: `${progress}%` }} /></div>
     {job.status === 'failed' && <p>{job.error?.message ?? 'The campaign failed. Check the run inputs and try again.'}</p>}
     {job.status === 'cancelled' && <p>Campaign cancelled. Adjust the scope before launching again.</p>}
-    {job.status === 'completed' && <p>Campaign complete. Results and replay are available.</p>}
+    {job.status === 'completed' && <p>Campaign complete. Results and replay are available. {job.replay_available && <Link to={`/replay?job=${encodeURIComponent(job.job_id)}`}>Open 3D replay</Link>}</p>}
     {!terminal && <button className="secondary" type="button" onClick={() => void onCancel()}>Cancel campaign</button>}
   </div>
 }
