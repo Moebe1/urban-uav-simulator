@@ -1,7 +1,7 @@
 export type PresetName = 'prototype' | 'mid_tier' | 'deployment'
-export type AblationName = 'full' | 'no_camera' | 'no_acoustic' | 'no_lidar'
+export type AblationName = 'full' | 'no_camera' | 'no_acoustic' | 'no_lidar' | 'no_rf'
 export type JobStatus = 'queued' | 'running' | 'completed' | 'failed' | 'cancelled'
-export type Modality = 'camera' | 'acoustic' | 'lidar'
+export type Modality = 'camera' | 'acoustic' | 'lidar' | 'rf'
 
 export interface ErrorDto {
   code: string

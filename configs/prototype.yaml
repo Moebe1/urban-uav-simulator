@@ -20,6 +20,7 @@ scenario:
   min_altitude_m: 25.0
   max_altitude_m: 80.0
   valid_detection_error_m: 20.0
+  rf_silent_probability: 0.3
 
 sensor_nodes:
   - sensor_id: south-west
@@ -44,13 +45,16 @@ sensor_nodes:
       fov_vertical_deg: 120.0
       clutter_rate_hz: 0.08
       ambient_noise_multiplier: 1.0
-    lidar:
-      range_m: 100.0
-      rate_hz: 5.0
-      detection_probability: 0.82
-      noise_std_base_m: 0.8
-      noise_std_per_m: 0.008
-      clutter_rate_hz: 0.02
+    rf:
+      range_m: 250.0
+      rate_hz: 2.0
+      detection_probability: 0.85
+      azimuth_std_deg: 12.0
+      elevation_std_deg: 25.0
+      fov_horizontal_deg: 360.0
+      fov_vertical_deg: 180.0
+      clutter_rate_hz: 0.1
+      ambient_noise_multiplier: 1.0
   - sensor_id: south-east
     position: [190.0, 10.0, 8.0]
     camera:
@@ -72,6 +76,16 @@ sensor_nodes:
       fov_horizontal_deg: 360.0
       fov_vertical_deg: 120.0
       clutter_rate_hz: 0.08
+      ambient_noise_multiplier: 1.0
+    rf:
+      range_m: 250.0
+      rate_hz: 2.0
+      detection_probability: 0.85
+      azimuth_std_deg: 12.0
+      elevation_std_deg: 25.0
+      fov_horizontal_deg: 360.0
+      fov_vertical_deg: 180.0
+      clutter_rate_hz: 0.1
       ambient_noise_multiplier: 1.0
   - sensor_id: north-east
     position: [190.0, 190.0, 8.0]
@@ -95,6 +109,16 @@ sensor_nodes:
       fov_vertical_deg: 120.0
       clutter_rate_hz: 0.08
       ambient_noise_multiplier: 1.0
+    rf:
+      range_m: 250.0
+      rate_hz: 2.0
+      detection_probability: 0.85
+      azimuth_std_deg: 12.0
+      elevation_std_deg: 25.0
+      fov_horizontal_deg: 360.0
+      fov_vertical_deg: 180.0
+      clutter_rate_hz: 0.1
+      ambient_noise_multiplier: 1.0
   - sensor_id: north-west
     position: [10.0, 190.0, 8.0]
     camera:
@@ -117,6 +141,26 @@ sensor_nodes:
       fov_vertical_deg: 120.0
       clutter_rate_hz: 0.08
       ambient_noise_multiplier: 1.0
+    rf:
+      range_m: 250.0
+      rate_hz: 2.0
+      detection_probability: 0.85
+      azimuth_std_deg: 12.0
+      elevation_std_deg: 25.0
+      fov_horizontal_deg: 360.0
+      fov_vertical_deg: 180.0
+      clutter_rate_hz: 0.1
+      ambient_noise_multiplier: 1.0
+
+  - sensor_id: central-mast
+    position: [100.0, 100.0, 48.0]
+    lidar:
+      range_m: 100.0
+      rate_hz: 5.0
+      detection_probability: 0.82
+      noise_std_base_m: 0.8
+      noise_std_per_m: 0.008
+      clutter_rate_hz: 0.02
 
 fusion:
   acceleration_std_mps2: 2.0

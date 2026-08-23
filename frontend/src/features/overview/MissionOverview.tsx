@@ -68,7 +68,7 @@ export function MissionOverview({ api = defaultApi, pollIntervalMs = 1_000, sele
   return <section className="overview" aria-labelledby="overview-title">
     <section className="what-is-this" aria-label="What is this?">
       <h2>What is this?</h2>
-      <p>A synthetic test bench for a drone-detection idea: one drone flies through a simulated 200 m city block watched by four fixed sensor posts — cameras, acoustic arrays, and one laser rangefinder (LiDAR). Everything here is simulated with assumed sensor quality; it is not measured real-world performance.</p>
+      <p>A synthetic test bench for a drone-detection idea: one drone flies through a simulated 200 m city block watched by four corner sensor posts (cameras, acoustic arrays, and passive radio (RF) listeners) plus a central raised mast carrying a laser rangefinder (LiDAR). The RF listeners hear the drone's control-link radio, so a fully autonomous drone that flies radio-silent is invisible to them — about 30% of simulated flights are silent. Everything here is simulated with assumed sensor quality; it is not measured real-world performance.</p>
       <p><strong>How to use it in three steps:</strong> pick a sensor tier (how good you assume the hardware is), launch the simulation, then open <em>Sensor impact</em> to see how much worse detection gets when each sensor is switched off.</p>
       <p><strong>Why it helps an investment decision:</strong> before buying hardware for a small prototype, it shows which sensors carry the detection task in these scenarios and which add little — so you can argue about assumptions and priorities, not guesses. It cannot promise field performance; that requires real measurements.</p>
     </section>
@@ -103,7 +103,7 @@ export function MissionOverview({ api = defaultApi, pollIntervalMs = 1_000, sele
       {config ? <UrbanBlock config={config} /> : <p className="loading">Loading fixed sensor presets…</p>}
       <div className="scope-strip" aria-label="Campaign scope">
         <span>Runs per sensor set: <strong className="mono">{runs || '—'}</strong></span>
-        <span>Four sensor sets</span>
+        <span>Five sensor sets</span>
         <span>{config ? `${config.duration_s} s scenario` : 'Preset pending'}</span>
       </div>
       <CampaignStatus job={job} onCancel={cancel} />
@@ -113,7 +113,7 @@ export function MissionOverview({ api = defaultApi, pollIntervalMs = 1_000, sele
       <p className="eyebrow">Scope evidence</p>
       <dl>
         <div><dt>Sensor nodes</dt><dd className="mono">{config?.sensor_nodes.length ?? '—'}</dd></div>
-        <div><dt>Sensor sets</dt><dd>full + 3 single-sensor-off</dd></div>
+        <div><dt>Sensor sets</dt><dd>full + 4 single-sensor-off</dd></div>
         <div><dt>Default worker count</dt><dd className="mono">1</dd></div>
       </dl>
       {config && <p className="description">{config.description}</p>}
@@ -133,6 +133,7 @@ function UrbanBlock({ config }: { config: ConfigSummary }) {
       {config.sensor_nodes.map((node) => {
         const { x, y } = point(node.position)
         // Wedge opens toward the block centre: sensors watch the block, not the outside.
+        const central = Math.hypot(150 - x, 97 - y) < 25
         const angle = Math.atan2(97 - y, 150 - x)
         const spread = Math.PI / 5
         const reach = 30
@@ -140,7 +141,9 @@ function UrbanBlock({ config }: { config: ConfigSummary }) {
         const [bx, by] = [x + reach * Math.cos(angle + spread), y + reach * Math.sin(angle + spread)]
         const rightSide = x > 150
         return <g key={node.sensor_id} className="sensor-node">
-          <path className="sensor-wedge" d={`M ${x} ${y} L ${ax} ${ay} A ${reach} ${reach} 0 0 1 ${bx} ${by} Z`} />
+          {central
+            ? <circle className="sensor-wedge" cx={x} cy={y} r="17" />
+            : <path className="sensor-wedge" d={`M ${x} ${y} L ${ax} ${ay} A ${reach} ${reach} 0 0 1 ${bx} ${by} Z`} />}
           {node.modalities.includes('lidar') && <circle className="lidar-ring" cx={x} cy={y} r="7.5" />}
           <circle cx={x} cy={y} r="4" />
           <text x={rightSide ? x - 7 : x + 7} y={y - 9} textAnchor={rightSide ? 'end' : 'start'}>{node.modalities.join(' / ')}</text>

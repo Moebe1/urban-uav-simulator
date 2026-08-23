@@ -13,7 +13,7 @@ from ..config import SimulatorConfig
 from ..simulation import RunResult, run_simulation
 from .metrics import RunMetrics
 
-ALL = ("full", "no_camera", "no_acoustic", "no_lidar")
+ALL = ("full", "no_camera", "no_acoustic", "no_lidar", "no_rf")
 
 
 class CampaignCancelled(Exception):

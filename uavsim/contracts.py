@@ -20,12 +20,14 @@ class Modality(StrEnum):
 
     CAMERA = "camera"
     ACOUSTIC = "acoustic"
+    RF = "rf"
     LIDAR = "lidar"
 
 
 _MODALITY_DIMENSIONS: dict[Modality, int] = {
     Modality.CAMERA: 2,
     Modality.ACOUSTIC: 2,
+    Modality.RF: 2,
     Modality.LIDAR: 3,
 }
 
@@ -284,6 +286,7 @@ class SensorNode:
     camera: Any = None
     acoustic: Any = None
     lidar: Any = None
+    rf: Any = None
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "sensor_id", _sensor_id(self.sensor_id))
@@ -297,5 +300,6 @@ class SensorNode:
             and self.camera == other.camera
             and self.acoustic == other.acoustic
             and self.lidar == other.lidar
+            and self.rf == other.rf
             and np.array_equal(self.position, other.position)
         )

@@ -95,6 +95,8 @@ def _config_for_ablation(config: SimulatorConfig, ablation: str) -> SimulatorCon
         return config.without("acoustic")
     if ablation == "no_lidar":
         return config.without("lidar")
+    if ablation == "no_rf":
+        return config.without("rf")
     raise ValueError(f"unknown per-run ablation: {ablation!r}")
 
 

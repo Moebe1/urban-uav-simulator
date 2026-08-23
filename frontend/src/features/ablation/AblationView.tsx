@@ -16,7 +16,7 @@ export function AblationView({ api = defaultApi }: { api?: SimulatorApi }) {
       <div><p className="eyebrow">Sensor contribution · ablation study</p><h1 id="ablations-title">Sensor impact</h1></div>
       <p className="measure mono">{results.preset.replace('_', ' ')} · seed {results.seed} · {results.runs_per_set} runs per sensor set</p>
     </div>
-    <p className="plain-explainer">The simulator ran the same {results.runs_per_set} test flights four times: once with every sensor on, then once each with one sensor switched off. The cards below show how the results changed when each sensor was missing — that is what each sensor is contributing in these synthetic scenarios.</p>
+    <p className="plain-explainer">The simulator ran the same {results.runs_per_set} test flights repeatedly: once with every sensor on, then once each with one sensor switched off. The cards below show how the results changed when each sensor was missing — that is what each sensor is contributing in these synthetic scenarios.</p>
     <details className="reading-guide">
       <summary>Technical detail: how the changes are computed</summary>
       <p>Each change is the ablated sensor set minus the full sensor set on paired seeds: the same run ids and root-seed schedule on both sides. Positive means the ablated system is higher than full. These are descriptive comparisons, not significance tests.</p>

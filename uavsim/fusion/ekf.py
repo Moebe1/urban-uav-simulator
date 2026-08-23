@@ -251,7 +251,8 @@ class Tracker:
     ) -> list[int]:
         grouped: dict[tuple[str, Modality], list[int]] = {}
         for input_index, observation in enumerate(observations):
-            if outcomes[input_index] is not None or observation.modality not in (Modality.CAMERA, Modality.ACOUSTIC):
+            is_bearing = observation.modality in (Modality.CAMERA, Modality.ACOUSTIC, Modality.RF)
+            if outcomes[input_index] is not None or not is_bearing:
                 continue
             grouped.setdefault((observation.sensor_id, observation.modality), []).append(input_index)
         selected_by_group: list[int] = []

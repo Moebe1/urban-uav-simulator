@@ -29,5 +29,5 @@ def test_campaign_cli_states_total_before_running(tmp_path: Path) -> None:
 
     assert result.exit_code == 0
     assert "1 runs per sensor set" in result.stdout
-    assert "4 total runs" in result.stdout
+    assert "5 total runs" in result.stdout
     assert "root seed" in result.stdout.lower()

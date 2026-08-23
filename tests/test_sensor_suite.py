@@ -80,7 +80,7 @@ def _single_clear_camera_config() -> SimulatorConfig:
     return replace(
         config,
         world=replace(config.world, buildings=()),
-        sensor_nodes=(replace(node, camera=camera, acoustic=None, lidar=None),),
+        sensor_nodes=(replace(node, camera=camera, acoustic=None, lidar=None, rf=None),),
     )
 
 
@@ -102,6 +102,7 @@ def _two_clear_camera_config() -> SimulatorConfig:
                 ),
                 acoustic=None,
                 lidar=None,
+                rf=None,
             )
         )
     return replace(config, world=replace(config.world, buildings=()), sensor_nodes=tuple(nodes))

@@ -260,7 +260,7 @@ def _config_summary(name: str, config: SimulatorConfig) -> ConfigSummaryDTO:
 
 
 def _summary_node(node: object) -> SensorNodeSummaryDTO:
-    modalities = [name for name in ("camera", "acoustic", "lidar") if getattr(node, name) is not None]
+    modalities = [name for name in ("camera", "acoustic", "lidar", "rf") if getattr(node, name) is not None]
     return SensorNodeSummaryDTO(
         sensor_id=getattr(node, "sensor_id"), position=_floats(getattr(node, "position")), modalities=modalities
     )
@@ -394,7 +394,7 @@ def _replay_dto(job_id: str, preset: str, result: CampaignResult) -> ReplayDTO:
 
 def _replay_node(node: object, world_size_m: tuple[float, float, float]) -> ReplaySensorNodeDTO:
     coverage = []
-    for modality in ("camera", "acoustic", "lidar"):
+    for modality in ("camera", "acoustic", "lidar", "rf"):
         sensor = getattr(node, modality)
         if sensor is None:
             continue

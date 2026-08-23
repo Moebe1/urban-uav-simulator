@@ -10,11 +10,14 @@ from uavsim.config import load_config
 CONFIG_DIR = Path(__file__).parents[1] / "configs"
 
 
-def test_load_config_exposes_four_nodes_and_one_lidar() -> None:
+def test_load_config_exposes_five_nodes_and_one_central_lidar() -> None:
     config = load_config(CONFIG_DIR / "prototype.yaml")
 
-    assert len(config.sensor_nodes) == 4
+    assert len(config.sensor_nodes) == 5
     assert sum(node.lidar is not None for node in config.sensor_nodes) == 1
+    lidar_node = next(node for node in config.sensor_nodes if node.lidar is not None)
+    assert lidar_node.sensor_id == "central-mast"
+    assert lidar_node.position[2] == max(node.position[2] for node in config.sensor_nodes)
     assert config.world.size_m == (200.0, 200.0, 120.0)
     assert config.scenario.duration_s == 60.0
     assert config.scenario.time_step_s == 0.1

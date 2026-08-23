@@ -21,8 +21,7 @@ def prototype_config() -> SimulatorConfig:
 
 @pytest.fixture()
 def noise_free_config(prototype_config: SimulatorConfig) -> SimulatorConfig:
-    node = prototype_config.sensor_nodes[0]
-    assert node.lidar is not None
+    node = next(item for item in prototype_config.sensor_nodes if item.lidar is not None)
     return replace(
         prototype_config,
         world=replace(prototype_config.world, buildings=()),
@@ -31,6 +30,7 @@ def noise_free_config(prototype_config: SimulatorConfig) -> SimulatorConfig:
                 node,
                 camera=None,
                 acoustic=None,
+                rf=None,
                 lidar=replace(
                     node.lidar,
                     range_m=500.0,

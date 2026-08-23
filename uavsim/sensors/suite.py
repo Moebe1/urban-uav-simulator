@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import TypeAlias
 
 import numpy as np
@@ -32,20 +32,33 @@ class SensorSuite:
     world: World
     time_step_s: float
     sensors: tuple[_ScheduledSensor, ...]
+    rf_target_emitting: bool = True
 
     @classmethod
     def from_config(cls, config: SimulatorConfig, root_seed: int, run_id: int = 0) -> SensorSuite:
         """Construct per-run streams that are stable across modality ablations."""
 
         scheduled: list[_ScheduledSensor] = []
+        # The emitting draw depends only on the run identity, never on the selected
+        # sensor set, so paired ablations see the same silent/emitting drone.
+        rf_target_emitting = bool(
+            rng_for(root_seed, config.preset, run_id, "rf:emitting").random()
+            >= config.scenario.rf_silent_probability
+        )
         for node in config.sensor_nodes:
             for modality, sensor_config in (
                 (Modality.CAMERA, node.camera),
                 (Modality.ACOUSTIC, node.acoustic),
                 (Modality.LIDAR, node.lidar),
+                (Modality.RF, node.rf),
             ):
                 if sensor_config is None:
                     continue
+                if modality is Modality.RF and not rf_target_emitting:
+                    # A silent autonomous drone is invisible to passive RF; keeping the
+                    # sensor with zero detection probability preserves clutter and the
+                    # per-stream random draw sequence.
+                    sensor_config = replace(sensor_config, detection_probability=0.0)
                 sensor: _Sensor
                 if modality is Modality.LIDAR:
                     sensor = LidarSensor(node.sensor_id, node.position, sensor_config)
@@ -63,7 +76,12 @@ class SensorSuite:
                         ),
                     )
                 )
-        return cls(world=World.from_config(config), time_step_s=config.time_step_s, sensors=tuple(scheduled))
+        return cls(
+            world=World.from_config(config),
+            time_step_s=config.time_step_s,
+            sensors=tuple(scheduled),
+            rf_target_emitting=rf_target_emitting,
+        )
 
     def observe(self, truth: TruthSample) -> tuple[Observation, ...]:
         """Emit observations due at this truth timestamp, sorted deterministically."""

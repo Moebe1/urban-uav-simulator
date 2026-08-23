@@ -1,6 +1,6 @@
 # Urban UAV Sensor-Fusion Simulator
 
-A deterministic, synthetic test environment for evaluating one-UAV tracking across a 200 m × 200 m urban block. Four fixed nodes emit idealized camera and acoustic bearings; one node also emits LiDAR positions. A constant-velocity EKF fuses timestamped observations, and paired Monte Carlo campaigns quantify detection, tracking, false alarms, and sensor contribution.
+A deterministic, synthetic test environment for evaluating one-UAV tracking across a 200 m × 200 m urban block. Four fixed corner nodes emit idealized camera, acoustic, and passive RF control-link bearings; a raised central mast emits LiDAR positions. Roughly 30% of simulated flights are RF-silent autonomous drones that passive RF cannot hear. A constant-velocity EKF fuses timestamped observations, and paired Monte Carlo campaigns quantify detection, tracking, false alarms, and sensor contribution.
 
 The local interface includes campaign control, a WebGPU-first 3D replay with WebGL 2 and analytical fallbacks, Monte Carlo distributions, and paired ablation comparisons.
 
@@ -9,11 +9,12 @@ The local interface includes campaign control, a WebGPU-first 3D replay with Web
 ## Milestone scope
 
 - One seeded 3D UAV trajectory in local east-north-up coordinates
-- Four sensor nodes; noisy camera/acoustic azimuth and elevation at each
-- One colocated LiDAR producing noisy 3D position observations
+- Four corner sensor nodes; noisy camera/acoustic/RF azimuth and elevation at each
+- One raised central-mast LiDAR producing noisy 3D position observations
+- Per-run RF-silent autonomous drones (passive RF hears nothing; configured probability per preset)
 - Missed detections, Poisson clutter, covariance, confidence, and occlusion
 - Six-state EKF: `[px, py, pz, vx, vy, vz]`
-- Full, no-camera, no-acoustic, and no-LiDAR paired campaigns
+- Full, no-camera, no-acoustic, no-LiDAR, and no-RF paired campaigns
 - Reproducible execution from one root seed, independent of worker scheduling
 - FastAPI job service, React/TypeScript analysis UI, JSON/CSV artifacts
 

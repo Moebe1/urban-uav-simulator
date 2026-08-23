@@ -75,8 +75,8 @@ def test_all_expands_to_canonical_ablations_at_the_api_boundary(client: TestClie
     )
 
     assert response.status_code == 202
-    assert response.json()["ablations"] == ["full", "no_camera", "no_acoustic", "no_lidar"]
-    assert response.json()["total_runs"] == 4
+    assert response.json()["ablations"] == ["full", "no_camera", "no_acoustic", "no_lidar", "no_rf"]
+    assert response.json()["total_runs"] == 5
 
 
 def test_configs_expose_named_summaries_without_paths(client: TestClient) -> None:

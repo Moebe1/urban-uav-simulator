@@ -86,10 +86,14 @@ class BearingSensor:
         bearing = bearing_from(self.position, target)
         if not self._in_fov(bearing, world):
             return False
-        return self.config.modality is Modality.ACOUSTIC or world.line_of_sight(self.position, target)
+        if self.config.modality in (Modality.ACOUSTIC, Modality.RF):
+            return True
+        return world.line_of_sight(self.position, target)
 
     def _detection_probability(self, distance: float) -> float:
-        if self.config.modality is Modality.CAMERA:
+        # Camera misses are range-independent inside range/FoV; RF hears a transmitting
+        # link essentially uniformly across this small block. Only acoustic degrades with range.
+        if self.config.modality is not Modality.ACOUSTIC:
             return self.config.detection_probability
         probability = self.config.detection_probability / (
             self.config.ambient_noise_multiplier * (1.0 + distance / self.config.range_m)

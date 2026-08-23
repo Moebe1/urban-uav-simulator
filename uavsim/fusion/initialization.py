@@ -20,7 +20,8 @@ def triangulate_bearings(
     positions = {node.sensor_id: node.position for node in nodes}
     rays: list[tuple[NDArray[np.float64], NDArray[np.float64]]] = []
     for observation in observations:
-        if observation.modality not in (Modality.CAMERA, Modality.ACOUSTIC) or observation.sensor_id not in positions:
+        is_bearing = observation.modality in (Modality.CAMERA, Modality.ACOUSTIC, Modality.RF)
+        if not is_bearing or observation.sensor_id not in positions:
             continue
         azimuth, elevation = observation.measurement
         direction = np.array(

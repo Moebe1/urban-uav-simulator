@@ -9,10 +9,10 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 
 MAX_RUNS = 10_000
 MAX_REPLAY_RECORDS = 2_000
-ALL_ABLATIONS = ("full", "no_camera", "no_acoustic", "no_lidar")
+ALL_ABLATIONS = ("full", "no_camera", "no_acoustic", "no_lidar", "no_rf")
 PresetName = Literal["prototype", "mid_tier", "deployment"]
-AblationName = Literal["full", "no_camera", "no_acoustic", "no_lidar"]
-AblationSelection = Literal["all", "full", "no_camera", "no_acoustic", "no_lidar"]
+AblationName = Literal["full", "no_camera", "no_acoustic", "no_lidar", "no_rf"]
+AblationSelection = Literal["all", "full", "no_camera", "no_acoustic", "no_lidar", "no_rf"]
 JobStatus = Literal["queued", "running", "completed", "failed", "cancelled"]
 
 
@@ -58,7 +58,7 @@ class ErrorDTO(_StrictModel):
 class SensorNodeSummaryDTO(_StrictModel):
     sensor_id: str
     position: list[float] = Field(min_length=3, max_length=3)
-    modalities: list[Literal["camera", "acoustic", "lidar"]]
+    modalities: list[Literal["camera", "acoustic", "lidar", "rf"]]
 
 
 class ConfigSummaryDTO(_StrictModel):
@@ -142,7 +142,7 @@ class BuildingDTO(_StrictModel):
 
 
 class CoverageDTO(_StrictModel):
-    modality: Literal["camera", "acoustic", "lidar"]
+    modality: Literal["camera", "acoustic", "lidar", "rf"]
     range_m: float
     horizontal_fov_rad: float | None
     vertical_fov_rad: float | None
@@ -152,7 +152,7 @@ class CoverageDTO(_StrictModel):
 class ReplaySensorNodeDTO(_StrictModel):
     sensor_id: str
     position: list[float] = Field(min_length=3, max_length=3)
-    modalities: list[Literal["camera", "acoustic", "lidar"]]
+    modalities: list[Literal["camera", "acoustic", "lidar", "rf"]]
     coverage: list[CoverageDTO] = Field(max_length=MAX_REPLAY_RECORDS)
 
 
@@ -165,7 +165,7 @@ class TruthSampleDTO(_StrictModel):
 class ObservationDTO(_StrictModel):
     timestamp: float
     sensor_id: str
-    modality: Literal["camera", "acoustic", "lidar"]
+    modality: Literal["camera", "acoustic", "lidar", "rf"]
     measurement: list[float]
     covariance: list[list[float]]
     confidence: float
@@ -186,7 +186,7 @@ class AssociationDTO(_StrictModel):
     input_index: int
     timestamp: float
     sensor_id: str
-    modality: Literal["camera", "acoustic", "lidar"]
+    modality: Literal["camera", "acoustic", "lidar", "rf"]
     accepted: bool
     innovation_distance: float | None
     reason: str

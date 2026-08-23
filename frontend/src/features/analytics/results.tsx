@@ -7,9 +7,10 @@ export const SENSOR_SET_LABELS: Record<AblationName, string> = {
   no_camera: 'Without camera',
   no_acoustic: 'Without acoustic',
   no_lidar: 'Without lidar',
+  no_rf: 'Without RF',
 }
 
-export const SENSOR_SET_ORDER: AblationName[] = ['full', 'no_camera', 'no_acoustic', 'no_lidar']
+export const SENSOR_SET_ORDER: AblationName[] = ['full', 'no_camera', 'no_acoustic', 'no_lidar', 'no_rf']
 
 /** Loads the results of the campaign named by `?job=`; both analysis views share these states. */
 export function useResults(api: SimulatorApi) {

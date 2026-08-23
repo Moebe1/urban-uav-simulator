@@ -141,8 +141,12 @@ class ScenarioConfig:
     min_altitude_m: float
     max_altitude_m: float
     valid_detection_error_m: float
+    rf_silent_probability: float = 0.0
 
     def __post_init__(self) -> None:
+        object.__setattr__(
+            self, "rf_silent_probability", _probability(self.rf_silent_probability, "rf_silent_probability")
+        )
         for field_name in (
             "duration_s",
             "time_step_s",
@@ -191,8 +195,8 @@ class BearingConfig:
             modality = self.modality if isinstance(self.modality, Modality) else Modality(self.modality)
         except (TypeError, ValueError) as exc:
             raise ValueError(f"unsupported bearing modality: {self.modality!r}") from exc
-        if modality not in (Modality.CAMERA, Modality.ACOUSTIC):
-            raise ValueError("bearing modality must be camera or acoustic")
+        if modality not in (Modality.CAMERA, Modality.ACOUSTIC, Modality.RF):
+            raise ValueError("bearing modality must be camera, acoustic, or rf")
         object.__setattr__(self, "modality", modality)
         for field_name in ("range_m", "rate_hz", "azimuth_std_rad", "elevation_std_rad", "clutter_rate_hz"):
             object.__setattr__(self, field_name, _finite(getattr(self, field_name), field_name, minimum=0.0))
@@ -332,7 +336,7 @@ class SimulatorConfig:
         for node in nodes:
             if np.any(node.position < 0.0) or np.any(node.position > np.asarray(self.world.size_m)):
                 raise ValueError(f"sensor node {node.sensor_id} must be inside world bounds")
-            for modality_name in ("camera", "acoustic", "lidar"):
+            for modality_name in ("camera", "acoustic", "lidar", "rf"):
                 modality = getattr(node, modality_name)
                 if modality is not None and getattr(modality, "range_m", 0.0) <= 0.0:
                     raise ValueError(f"sensor node {node.sensor_id} has invalid {modality_name} range")
@@ -425,11 +429,12 @@ def _parse_lidar(raw: Any, context: str) -> LidarConfig:
 def _parse_node(raw: Any, index: int) -> SensorNode:
     context = f"sensor_nodes[{index}]"
     mapping = _mapping(raw, context)
-    _reject_unknown(mapping, {"sensor_id", "position", "camera", "acoustic", "lidar"}, context)
+    _reject_unknown(mapping, {"sensor_id", "position", "camera", "acoustic", "lidar", "rf"}, context)
     node_id = _required(mapping, "sensor_id")
     camera_raw = mapping.get("camera")
     acoustic_raw = mapping.get("acoustic")
     lidar_raw = mapping.get("lidar")
+    rf_raw = mapping.get("rf")
     return SensorNode(
         sensor_id=node_id,
         position=np.asarray(_tuple3(_required(mapping, "position"), f"{context}.position"), dtype=np.float64),
@@ -438,6 +443,7 @@ def _parse_node(raw: Any, index: int) -> SensorNode:
         if acoustic_raw is None
         else _parse_bearing(acoustic_raw, Modality.ACOUSTIC, f"{context}.acoustic"),
         lidar=None if lidar_raw is None else _parse_lidar(lidar_raw, f"{context}.lidar"),
+        rf=None if rf_raw is None else _parse_bearing(rf_raw, Modality.RF, f"{context}.rf"),
     )
 
 
@@ -475,6 +481,7 @@ def load_config(path: Path) -> SimulatorConfig:
             "min_altitude_m",
             "max_altitude_m",
             "valid_detection_error_m",
+            "rf_silent_probability",
         },
         "scenario",
     )
@@ -486,6 +493,7 @@ def load_config(path: Path) -> SimulatorConfig:
         min_altitude_m=_required(scenario_raw, "min_altitude_m"),
         max_altitude_m=_required(scenario_raw, "max_altitude_m"),
         valid_detection_error_m=_required(scenario_raw, "valid_detection_error_m"),
+        rf_silent_probability=scenario_raw.get("rf_silent_probability", 0.0),
     )
 
     nodes_raw = _required(document, "sensor_nodes")
