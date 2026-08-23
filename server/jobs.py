@@ -327,6 +327,8 @@ def _replay_dto(job_id: str, result: CampaignResult) -> ReplayDTO:
     if replay is None:
         raise ResultsNotReady(job_id)
     config = result.request.config
+    if result.request.replay_ablation != "full":
+        config = config.without(result.request.replay_ablation.removeprefix("no_"))
     return ReplayDTO(
         job_id=job_id,
         run_id=result.request.replay_run_id,

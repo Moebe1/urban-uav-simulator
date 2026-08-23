@@ -69,6 +69,26 @@ def test_job_progress_reaches_completed_with_bounded_results_and_replay(
     _assert_primitives(payload)
 
 
+def test_replay_geometry_excludes_the_selected_ablated_modality(client: TestClient) -> None:
+    """Catches replay coverage advertising sensors removed from the retained run."""
+
+    job_id = client.post(
+        "/api/runs",
+        json=_request(ablations=["no_camera"], replay_ablation="no_camera"),
+    ).json()["job_id"]
+    _wait_for_terminal_status(client, job_id)
+
+    payload = client.get(f"/api/runs/{job_id}/replay").json()
+
+    assert payload["ablation"] == "no_camera"
+    assert all("camera" not in node["modalities"] for node in payload["sensor_nodes"])
+    assert all(
+        coverage["modality"] != "camera"
+        for node in payload["sensor_nodes"]
+        for coverage in node["coverage"]
+    )
+
+
 def test_non_completed_results_and_missing_jobs_have_stable_errors(client: TestClient) -> None:
     """Catches a not-ready job being confused with a missing job."""
 
