@@ -2,8 +2,10 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { Component, type ErrorInfo, type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
 import type { Replay } from '../api'
+import { CameraModeControls } from './CameraModeControls'
+import { OperatorPanel, SceneLegend } from './OperatorPanel'
 import { createThreeRenderer, initializeRenderer, type RendererMode, selectInitialMode, webgl2Available } from './renderer'
-import { type ReplayFrame, toScenePosition, toSceneVector } from './replay'
+import { type ReplayFrame, type ScenePosition, toScenePosition, toSceneVector } from './replay'
 import { ReplaySummary } from './ReplaySummary'
 import { SensorNodes } from './SensorNode'
 import { Trajectory } from './Trajectory'
@@ -13,6 +15,8 @@ import { UrbanBlock } from './UrbanBlock'
 export function ReplayScene({ replay, frame }: { replay: Replay; frame: ReplayFrame }) {
   const [mode, setMode] = useState<RendererMode>(selectInitialMode)
   const [selection, setSelection] = useState<string | null>(null)
+  const [follow, setFollow] = useState(false)
+  const [resetSignal, setResetSignal] = useState(0)
   const advance = useCallback((failedMode: RendererMode) => {
     setMode((current) => {
       if (current !== failedMode) return current
@@ -22,32 +26,29 @@ export function ReplayScene({ replay, frame }: { replay: Replay; frame: ReplayFr
 
   if (mode === 'summary') return <ReplaySummary replay={replay} frame={frame} />
   const label = mode === 'webgpu' ? 'WebGPU' : 'WebGL 2'
+  const target = frame.estimatePosition ?? frame.truthPosition
+  const followTarget = follow && target ? toScenePosition(target, replay.world_size_m) : null
   return <section className="replay-scene" aria-label={`Three-dimensional replay using ${label}`}>
     <RendererBoundary resetKey={mode} onFailure={() => advance(mode)}>
-      <SceneCanvas key={mode} mode={mode} replay={replay} frame={frame} onRendererFailure={() => advance(mode)} onSelect={setSelection} />
+      <SceneCanvas key={mode} mode={mode} replay={replay} frame={frame} onRendererFailure={() => advance(mode)} onSelect={setSelection} followTarget={followTarget} resetSignal={resetSignal} />
     </RendererBoundary>
     <div className="scene-scan" style={{ left: `${(frame.time / Math.max(replay.duration_s, 1e-6)) * 100}%` }} aria-hidden="true" />
     <div className="scene-status mono">Renderer: {label}</div>
+    <CameraModeControls follow={follow} onToggleFollow={() => setFollow((current) => !current)} onReset={() => { setFollow(false); setResetSignal((current) => current + 1) }} />
     {selection && <p className="selection-tooltip" role="status">Selected: {selection}</p>}
-    <SceneCaption replay={replay} frame={frame} />
+    <SceneLegend />
+    <OperatorPanel replay={replay} frame={frame} />
   </section>
 }
 
-function SceneCaption({ replay, frame }: { replay: Replay; frame: ReplayFrame }) {
-  const truth = frame.truthPosition?.map((value) => value.toFixed(1)).join(', ') ?? 'not sampled'
-  const estimate = frame.estimatePosition?.map((value) => value.toFixed(1)).join(', ') ?? 'no track yet'
-  const association = frame.association ? `${frame.association.modality}: ${frame.association.reason}` : 'no observation yet'
-  return <p className="scene-caption mono">
-    {frame.time.toFixed(1)} s / {replay.duration_s.toFixed(1)} s · truth {truth} ENU m · estimate {estimate} ENU m · last association {association}
-  </p>
-}
-
-function SceneCanvas({ mode, replay, frame, onRendererFailure, onSelect }: {
+function SceneCanvas({ mode, replay, frame, onRendererFailure, onSelect, followTarget, resetSignal }: {
   mode: Exclude<RendererMode, 'summary'>
   replay: Replay
   frame: ReplayFrame
   onRendererFailure: () => void
   onSelect: (selection: string) => void
+  followTarget: ScenePosition | null
+  resetSignal: number
 }) {
   const canvas = useRef<HTMLCanvasElement | null>(null)
   return <Canvas
@@ -68,7 +69,7 @@ function SceneCanvas({ mode, replay, frame, onRendererFailure, onSelect }: {
     <color attach="background" args={['#151b1e']} />
     <ambientLight intensity={0.65} />
     <directionalLight position={[80, 170, 100]} intensity={1.6} castShadow />
-    <OrbitCamera />
+    <OrbitCamera followTarget={followTarget} resetSignal={resetSignal} />
     <UrbanBlock replay={replay} />
     <SensorNodes replay={replay} />
     <Trajectory replay={replay} kind="truth" />
@@ -112,9 +113,16 @@ function Compass({ worldSize }: { worldSize: Replay['world_size_m'] }) {
   </group>
 }
 
-function OrbitCamera() {
+const DEFAULT_ORBIT = { theta: Math.PI / 4, phi: Math.PI / 3.3, radius: 250 }
+
+function OrbitCamera({ followTarget, resetSignal }: { followTarget: ScenePosition | null; resetSignal: number }) {
   const { camera, gl } = useThree()
-  const state = useRef({ theta: Math.PI / 4, phi: Math.PI / 3.3, radius: 250, dragging: false, x: 0, y: 0 })
+  const state = useRef({ ...DEFAULT_ORBIT, dragging: false, x: 0, y: 0 })
+  const follow = useRef(followTarget)
+  follow.current = followTarget
+  useEffect(() => {
+    state.current = { ...state.current, ...DEFAULT_ORBIT }
+  }, [resetSignal])
   useEffect(() => {
     const element = gl.domElement
     const pointerDown = (event: PointerEvent) => { state.current = { ...state.current, dragging: true, x: event.clientX, y: event.clientY }; element.setPointerCapture(event.pointerId) }
@@ -135,8 +143,14 @@ function OrbitCamera() {
   }, [gl])
   useFrame(() => {
     const { theta, phi, radius } = state.current
-    camera.position.set(radius * Math.sin(phi) * Math.cos(theta), radius * Math.cos(phi), radius * Math.sin(phi) * Math.sin(theta))
-    camera.lookAt(0, 20, 0)
+    const center = follow.current ?? [0, 20, 0]
+    const distance = follow.current ? Math.min(radius, 120) : radius
+    camera.position.set(
+      center[0] + distance * Math.sin(phi) * Math.cos(theta),
+      center[1] + distance * Math.cos(phi),
+      center[2] + distance * Math.sin(phi) * Math.sin(theta),
+    )
+    camera.lookAt(center[0], center[1], center[2])
   })
   return null
 }

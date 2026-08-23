@@ -33,7 +33,7 @@ export function ReplayView({ api = defaultApi }: { api?: SimulatorApi }) {
   const frame = sampleReplay(replay, time)
   return <section className="replay-view" aria-labelledby="replay-title">
     <div className="replay-heading"><div><p className="eyebrow">Post-run analysis</p><h1 id="replay-title">3D replay</h1></div><p className="measure mono">Run {replay.run_id} · {replay.ablation.replace('_', ' ')}</p></div>
-    <p className="replay-note">Truth is shown in amber for evaluation only. Cyan is the tracker estimate.</p>
+    <p className="replay-note">Truth is shown in amber for evaluation only; the tracker never sees it. Cyan is the tracker estimate. A single camera or acoustic bearing cannot fix 3D position, so the track starts only from a LiDAR position or from two sufficiently separated bearings.</p>
     <ReplayScene replay={replay} frame={frame} />
     <ReplayControls duration={replay.duration_s} time={time} onTimeChange={setTime} />
   </section>

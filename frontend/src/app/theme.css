@@ -81,7 +81,25 @@ button:disabled { cursor: not-allowed; opacity: .5; }
 .scene-status { right: 10px; top: 10px; }
 .selection-tooltip { bottom: 10px; left: 10px; }
 .scene-scan { animation: scan-pulse 2.4s ease-in-out infinite; background: #2fa9a0; height: 540px; pointer-events: none; position: absolute; top: 0; width: 1px; }
-.scene-caption { border-top: 1px solid #53605e; color: #b7c1bd; font-size: .68rem; line-height: 1.6; margin: 0; padding: 9px 11px; }
+.camera-controls { display: flex; gap: 8px; left: 10px; position: absolute; top: 10px; }
+.camera-controls button { background: rgba(21, 27, 30, .86); border: 1px solid #53605e; color: #e8ece8; font-size: .66rem; min-height: 30px; padding: 5px 9px; }
+.camera-controls button[aria-pressed='true'] { background: #2fa9a0; border-color: #2fa9a0; color: #151b1e; }
+.scene-legend { border-top: 1px solid #53605e; color: #b7c1bd; display: flex; flex-wrap: wrap; font-size: .68rem; gap: 8px 18px; list-style: none; margin: 0; padding: 9px 11px; }
+.scene-legend li { align-items: center; display: flex; gap: 6px; }
+.legend-swatch { border-radius: 50%; display: inline-block; height: 10px; width: 10px; }
+.legend-truth { background: #e7a84b; }
+.legend-estimate { background: #2fa9a0; }
+.legend-uncertainty { background: transparent; border: 2px solid #2fa9a0; }
+.legend-observation { background: #d8b98a; }
+.legend-east { background: #e7a84b; border-radius: 0; clip-path: polygon(0 20%, 100% 50%, 0 80%); }
+.legend-north { background: #2fa9a0; border-radius: 0; clip-path: polygon(20% 100%, 50% 0, 80% 100%); }
+.operator-panel dl { border-top: 1px solid #53605e; display: grid; gap: 8px 20px; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); margin: 0; padding: 11px; }
+.operator-panel dt { color: #b7c1bd; font-size: .68rem; letter-spacing: .04em; text-transform: uppercase; }
+.operator-panel dd { color: #e8ece8; font-size: .78rem; line-height: 1.5; margin: 2px 0 0; }
+.operator-detail { border-top: 1px solid #53605e; color: #b7c1bd; font-size: .68rem; padding: 7px 11px; }
+.operator-detail summary { cursor: pointer; }
+.operator-detail p { margin: 6px 0 0; }
+.replay-summary .operator-panel dl { border-top: 0; padding: 0; }
 .scene-failure { align-items: center; color: #b7c1bd; display: flex; height: 540px; justify-content: center; }
 .replay-summary { background: #1c2427; border: 1px solid #53605e; min-height: 360px; padding: 26px; }
 .replay-plan { border: 1px solid #53605e; display: block; margin: 24px 0; max-width: 420px; width: 100%; }
