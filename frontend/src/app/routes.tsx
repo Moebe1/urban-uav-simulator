@@ -1,11 +1,15 @@
-import { NavLink } from 'react-router-dom'
+import { NavLink, useSearchParams } from 'react-router-dom'
 import { AblationView } from '../features/ablation/AblationView'
 import { AnalyticsView } from '../features/analytics/AnalyticsView'
 import { MissionOverview } from '../features/overview/MissionOverview'
 import { ReplayView } from '../features/replay/ReplayView'
 
 export function OverviewRoute() {
-  return <MissionOverview />
+  const [params, setParams] = useSearchParams()
+  return <MissionOverview
+    selectedJobId={params.get('job')}
+    onJobSelected={(jobId) => setParams({ job: jobId }, { replace: true })}
+  />
 }
 
 export function ReplayRoute() {
@@ -20,11 +24,12 @@ export function AblationsRoute() {
   return <AblationView />
 }
 
-export function Navigation() {
+export function Navigation({ jobId = null }: { jobId?: string | null }) {
+  const path = (value: string) => jobId ? `${value}?job=${encodeURIComponent(jobId)}` : value
   return <nav aria-label="Simulator sections">
-    <NavLink to="/" end>Overview</NavLink>
-    <NavLink to="/replay">Replay</NavLink>
-    <NavLink to="/analytics">Analytics</NavLink>
-    <NavLink to="/ablations">Ablations</NavLink>
+    <NavLink to={path('/')} end>Overview</NavLink>
+    <NavLink to={path('/replay')}>Replay</NavLink>
+    <NavLink to={path('/analytics')}>Analytics</NavLink>
+    <NavLink to={path('/ablations')}>Ablations</NavLink>
   </nav>
 }

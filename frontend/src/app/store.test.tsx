@@ -1,4 +1,4 @@
-import { act, renderHook } from '@testing-library/react'
+import { act, renderHook, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Job, RunRequest, SimulatorApi } from '../api'
 import { useCampaign } from './store'
@@ -30,6 +30,16 @@ function deferred<T>() {
 afterEach(() => vi.useRealTimers())
 
 describe('useCampaign', () => {
+  it('restores a selected campaign from the server after a view change or refresh', async () => {
+    const restored = job('restored', 'completed')
+    const api = apiStub({ getRun: vi.fn().mockResolvedValue(restored) })
+
+    const { result } = renderHook(() => useCampaign(api, 100, 'restored'))
+
+    await waitFor(() => expect(result.current.job).toEqual(restored))
+    expect(api.getRun).toHaveBeenCalledWith('restored', expect.any(AbortSignal))
+  })
+
   it('ignores a stale poll response after a new campaign starts', async () => {
     vi.useFakeTimers()
     const stalePoll = deferred<Job>()

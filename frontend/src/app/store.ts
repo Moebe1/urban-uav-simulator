@@ -3,7 +3,7 @@ import type { Job, RunRequest, SimulatorApi } from '../api'
 
 const terminalStatuses = new Set<Job['status']>(['completed', 'failed', 'cancelled'])
 
-export function useCampaign(api: SimulatorApi, pollIntervalMs: number) {
+export function useCampaign(api: SimulatorApi, pollIntervalMs: number, selectedJobId: string | null = null) {
   const [job, setJob] = useState<Job | null>(null)
   const [actionError, setActionError] = useState<unknown>(null)
   const [pollError, setPollError] = useState<unknown>(null)
@@ -23,6 +23,20 @@ export function useCampaign(api: SimulatorApi, pollIntervalMs: number) {
       return { ...currentJob }
     })
   }
+
+  useEffect(() => {
+    if (!selectedJobId || job?.job_id === selectedJobId) return
+    const controller = new AbortController()
+    const requestGeneration = invalidatePolling()
+    setActionError(null)
+    setJob(null)
+    api.getRun(selectedJobId, controller.signal).then((restoredJob) => {
+      if (!controller.signal.aborted && generation.current === requestGeneration) setJob(restoredJob)
+    }).catch((nextError) => {
+      if (!controller.signal.aborted && generation.current === requestGeneration) setActionError(nextError)
+    })
+    return () => controller.abort()
+  }, [api, job?.job_id, selectedJobId])
 
   useEffect(() => {
     if (!job || terminalStatuses.has(job.status)) return
@@ -60,12 +74,15 @@ export function useCampaign(api: SimulatorApi, pollIntervalMs: number) {
     setActionError(null)
     try {
       const nextJob = await api.startRun(request)
-      if (generation.current === requestGeneration) setJob(nextJob)
+      if (generation.current !== requestGeneration) return undefined
+      setJob(nextJob)
+      return nextJob
     } catch (nextError) {
       if (generation.current === requestGeneration) {
         setActionError(nextError)
         resumePolling(requestGeneration)
       }
+      return undefined
     }
   }
 

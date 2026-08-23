@@ -40,8 +40,9 @@ function apiStub(overrides: Partial<SimulatorApi> = {}): SimulatorApi {
 describe('MissionOverview', () => {
   it('starts a reproducible run with visible scope', async () => {
     const api = apiStub()
+    const onJobSelected = vi.fn()
     const user = userEvent.setup()
-    render(<MissionOverview api={api} pollIntervalMs={60_000} />)
+    render(<MissionOverview api={api} pollIntervalMs={60_000} onJobSelected={onJobSelected} />)
 
     await user.selectOptions(await screen.findByLabelText(/sensor tier/i), 'prototype')
     await user.clear(screen.getByLabelText(/root seed/i))
@@ -49,6 +50,7 @@ describe('MissionOverview', () => {
     await user.click(screen.getByRole('button', { name: /launch simulation/i }))
 
     expect(api.startRun).toHaveBeenCalledWith(expect.objectContaining({ preset: 'prototype', seed: 42 }))
+    expect(onJobSelected).toHaveBeenCalledWith('job-42')
     expect(screen.getByLabelText(/campaign scope/i)).toHaveTextContent('Runs per sensor set: 12')
   })
 

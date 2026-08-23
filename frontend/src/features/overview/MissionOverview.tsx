@@ -6,13 +6,18 @@ import { useCampaign } from '../../app/store'
 const MAX_SAFE_SEED = Number.MAX_SAFE_INTEGER
 const TERMINAL: Job['status'][] = ['completed', 'failed', 'cancelled']
 
-export function MissionOverview({ api = defaultApi, pollIntervalMs = 1_000 }: { api?: SimulatorApi; pollIntervalMs?: number }) {
+export function MissionOverview({ api = defaultApi, pollIntervalMs = 1_000, selectedJobId = null, onJobSelected }: {
+  api?: SimulatorApi
+  pollIntervalMs?: number
+  selectedJobId?: string | null
+  onJobSelected?: (jobId: string) => void
+}) {
   const [configs, setConfigs] = useState<ConfigSummary[]>([])
   const [preset, setPreset] = useState<PresetName>('prototype')
   const [runs, setRuns] = useState('')
   const [seed, setSeed] = useState('42')
   const [formError, setFormError] = useState<string | null>(null)
-  const { job, error: campaignError, start, cancel } = useCampaign(api, pollIntervalMs)
+  const { job, error: campaignError, start, cancel } = useCampaign(api, pollIntervalMs, selectedJobId)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -53,7 +58,8 @@ export function MissionOverview({ api = defaultApi, pollIntervalMs = 1_000 }: { 
     }
     setFormError(null)
     try {
-      await start({ preset, runs: parsedRuns, seed: parsedSeed, ablations: ['all'], workers: 1, replay_run_id: 0, replay_ablation: 'full' })
+      const nextJob = await start({ preset, runs: parsedRuns, seed: parsedSeed, ablations: ['all'], workers: 1, replay_run_id: 0, replay_ablation: 'full' })
+      if (nextJob) onJobSelected?.(nextJob.job_id)
     } catch (nextError) {
       setFormError(describeError(nextError))
     }
