@@ -741,6 +741,7 @@ git commit -m "feat: expose simulation jobs through FastAPI"
 - Create: `frontend/src/app/App.tsx`
 - Create: `frontend/src/app/store.ts`
 - Create: `frontend/src/app/theme.css`
+- Create: `frontend/src/app/routes.ts`
 - Create: `frontend/src/features/overview/MissionOverview.tsx`
 - Create: `frontend/src/features/overview/MissionOverview.test.tsx`
 - Create: `frontend/src/test/setup.ts`
@@ -749,6 +750,7 @@ git commit -m "feat: expose simulation jobs through FastAPI"
 - Consumes: FastAPI config, job, results, and replay DTOs.
 - Produces: typed hooks for presets, job creation, progress polling, results, cancellation, and replay.
 - Produces: responsive shell and mission-overview controls.
+- Freezes the audience routes now: `/` overview, `/replay`, `/analytics`, and `/ablations`.
 
 - [ ] **Step 1: Scaffold Vite configuration and write the failing overview test**
 
@@ -770,7 +772,15 @@ Run: `npm --prefix frontend test -- --run src/features/overview/MissionOverview.
 
 - [ ] **Step 3: Implement the typed client, state, visual tokens, and overview**
 
-Use CSS custom properties for graphite surfaces, warm sand terrain, cyan data, amber warnings, success green, typography scale, spacing, radii, and shadows. Build a restrained header, left scenario rail, central run panel, live progress strip, metric cards, clear focus states, and reduced-motion media query. Do not introduce a component library.
+Use the reviewed design direction rather than a generic dark dashboard:
+
+- Subject/audience/job: an urban-airspace evaluation instrument for technical decision-makers; launch a reproducible campaign and understand its scope/status at a glance.
+- Palette: `Basalt #151B1E`, `Slate #263238`, `Riyadh Sand #D8B98A`, `Oxide Teal #2FA9A0`, `Signal Amber #E7A84B`, and `Mist #E8ECE8`.
+- Type roles: a compact wayfinding-style display face, a highly legible body face, and a tabular mono utility face, installed locally rather than fetched at runtime.
+- Layout: quiet scenario rail + dominant urban-block instrument + narrow evidence rail. The signature element is a topographic/isometric block frame whose datum ticks and sensor arcs encode actual simulation geometry.
+- Restraint: one orchestrated scan/trace motion only; no decorative particle field, glass-card wall, neon cyberpunk treatment, or invented operational claims.
+
+Pin verified React-19-compatible React/React DOM, React Three Fiber, Three, TypeGPU, Vite, and test-package versions in the lockfile. Add a tiny dynamic-import build test so TypeGPU stays beneath the renderer capability loader rather than the app entry point. Build the responsive shell, overview controls, live progress strip, metric cards, explicit empty/failure/cancelled states, clear focus states, and reduced-motion media query. Polling must stop for completed, failed, and cancelled jobs. Do not introduce a component library.
 
 - [ ] **Step 4: Verify frontend unit tests and type checking**
 
@@ -778,7 +788,9 @@ Run: `npm --prefix frontend test -- --run`
 
 Run: `npm --prefix frontend run typecheck`
 
-Expected: tests and type checking pass.
+Run: `npm --prefix frontend run build`
+
+Expected: tests, type checking, and the production build pass.
 
 - [ ] **Step 5: Commit frontend foundation**
 
