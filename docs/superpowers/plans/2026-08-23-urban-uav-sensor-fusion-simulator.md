@@ -663,9 +663,16 @@ git commit -m "feat: run deterministic Monte Carlo campaigns"
 **Interfaces:**
 - Consumes: named presets, bounded overrides, `run_campaign`, and artifact paths.
 - Produces: the six API endpoints defined in the specification.
-- Produces: `JobManager.start(request)`, `get(job_id)`, `cancel(job_id)`, and `shutdown()`.
+- Produces: `RunRequest(preset, runs, seed, ablations, workers, replay_run_id, replay_ablation)`; preset is one of `prototype|mid_tier|deployment`, runs are 1–10,000 per set, seed is unsigned 64-bit, workers are 1–CPU-count, `all` expands at the boundary, and replay selection must name one selected canonical run pair.
+- Produces: `ConfigSummaryDTO(name, description, world_size_m, duration_s, sensor_nodes, default_runs)` with each node's ID, position, and available modalities.
+- Produces: `JobDTO(job_id, status, preset, seed, ablations, runs_per_set, total_runs, completed_runs, error, results_available, replay_available)` where status is exactly `queued|running|completed|failed|cancelled` and error is `ErrorDTO(code, message) | None`.
+- Produces: `ResultsDTO(job_id, preset, seed, runs_per_set, total_runs, aggregates, paired_deltas)` using Task 6's Python-authored summaries/distributions and excluding raw per-run rows.
+- Produces: primitive-only `ReplayDTO` containing selected run/ablation, duration, world bounds/buildings, sensor nodes plus visual coverage (`range_m`, horizontal/vertical FoV, camera boresight azimuth), bounded truth samples, observations, estimates, and per-observation association events. Every collection is at most 2,000 records.
+- Produces: `JobManager.start(request)`, `get(job_id)`, `results(job_id)`, `replay(job_id)`, `cancel(job_id)`, and `shutdown()`.
 
-- [ ] **Step 1: Write failing API validation tests**
+Job policy: `JobManager` owns a fixed preset registry and a configured output root; request data never contains paths. A locked state machine permits `queued -> running -> completed|failed|cancelled` and `queued -> cancelled`. Cancellation is idempotent and returns the cancelled job for repeated requests. Completed/failed jobs reject cancellation with stable code `job_terminal`. Non-completed results/replay requests return `results_not_ready`; missing jobs return `job_not_found`. App lifespan calls `shutdown()`, which cancels nonterminal jobs and closes the thread executor.
+
+- [x] **Step 1: Write failing API validation tests**
 
 ```python
 def test_run_request_accepts_named_preset_and_bounded_count(client) -> None:
@@ -679,11 +686,11 @@ def test_run_request_rejects_paths_and_excessive_count(client) -> None:
     assert client.post("/api/runs", json={"preset": "prototype", "runs": 100_001}).status_code == 422
 ```
 
-- [ ] **Step 2: Verify failures, implement typed request/response models and preset registry**
+- [x] **Step 2: Verify failures, implement typed request/response models and preset registry**
 
-Use Pydantic models with literal preset/ablation values, `runs` from 1 through 10,000 per set, non-negative 64-bit seed, and workers from 1 through local CPU count.
+Use the exact Pydantic request/response models above, a fixed registry mapping preset names to repository `configs/*.yaml`, and stable `ErrorDTO` responses. Expand `all` before constructing `CampaignRequest`; never accept a filesystem path.
 
-- [ ] **Step 3: Write failing job lifecycle and cancellation tests**
+- [x] **Step 3: Write failing job lifecycle and cancellation tests**
 
 ```python
 def test_job_progress_reaches_completed(client, tiny_run_request) -> None:
@@ -700,11 +707,11 @@ def test_cancellation_is_idempotent(client, slow_job_request) -> None:
     assert client.delete(f"/api/runs/{job_id}").status_code == 202
 ```
 
-- [ ] **Step 4: Implement thread-owned jobs around the process-pool campaign**
+- [x] **Step 4: Implement thread-owned jobs around the process-pool campaign**
 
-Keep job state behind a lock, expose monotonic progress, use a cancellation event checked between submitted runs, and write completed artifacts before marking completed. Map invalid state, missing job, unavailable results, and internal failure to stable error codes.
+Keep job state behind a lock, expose monotonic progress, use a cancellation event passed as Task 6's parent-side callback, and write completed artifacts to `<output_root>/<job_id>` before marking completed. Never overwrite `cancelled` with completion in a race. Map invalid state, missing job, unavailable results, and internal failure to the stable error codes above.
 
-- [ ] **Step 5: Verify API and job tests**
+- [x] **Step 5: Verify API and job tests**
 
 Run: `python -m pytest tests/test_api.py tests/test_jobs.py -q`
 
@@ -712,7 +719,7 @@ Run: `python -m uvicorn server.app:app --host 127.0.0.1 --port 8000`
 
 Expected: `/docs` lists the bounded API and a tiny job reaches completed.
 
-- [ ] **Step 6: Commit the service**
+- [x] **Step 6: Commit the service**
 
 ```bash
 git add server tests/test_api.py tests/test_jobs.py
