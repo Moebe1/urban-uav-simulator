@@ -176,6 +176,19 @@ def _run_metrics(
     progress: Callable[[int, int], None] | None,
     cancelled: Callable[[], bool] | None,
 ) -> list[RunMetrics]:
+    if request.workers == 1:
+        results: list[RunMetrics] = []
+        for completed, (run_id, ablation) in enumerate(jobs, start=1):
+            if cancelled is not None and cancelled():
+                raise CampaignCancelled()
+            try:
+                results.append(_run_metric(request.config, request.root_seed, run_id, ablation))
+            except Exception as exc:
+                raise CampaignFailed(run_id, ablation, type(exc).__name__) from exc
+            if progress is not None:
+                progress(completed, len(jobs))
+        return results
+
     completed = 0
     submitted = 0
     results: list[RunMetrics] = []

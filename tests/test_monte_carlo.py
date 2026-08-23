@@ -82,7 +82,7 @@ def test_campaign_cancellation_polls_and_stops_executor_without_waiting(
 
     with pytest.raises(monte_carlo.CampaignCancelled):
         monte_carlo._run_metrics(
-            CampaignRequest(tiny_config, 9, 1, 1, ("full",)),
+            CampaignRequest(tiny_config, 9, 1, 2, ("full",)),
             [(0, "full")],
             progress=None,
             cancelled=lambda: next(cancellation_checks),
@@ -104,7 +104,7 @@ def test_campaign_worker_failure_stops_executor_without_waiting(
 
     with pytest.raises(monte_carlo.CampaignFailed) as caught:
         monte_carlo._run_metrics(
-            CampaignRequest(tiny_config, 9, 1, 1, ("full",)),
+            CampaignRequest(tiny_config, 9, 1, 2, ("full",)),
             [(0, "full")],
             progress=None,
             cancelled=None,

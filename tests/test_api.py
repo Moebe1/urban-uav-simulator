@@ -87,6 +87,7 @@ def test_configs_expose_named_summaries_without_paths(client: TestClient) -> Non
     assert response.status_code == 200
     assert {item["name"] for item in response.json()} == {"prototype", "mid_tier", "deployment"}
     assert all("path" not in item for item in response.json())
+    assert all(item["default_runs"] == 10 for item in response.json())
 
 
 def test_openapi_declares_stable_job_errors(client: TestClient) -> None:

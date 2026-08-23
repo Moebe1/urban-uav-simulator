@@ -252,7 +252,7 @@ def _config_summary(name: str, config: SimulatorConfig) -> ConfigSummaryDTO:
         world_size_m=_floats(config.world.size_m),
         duration_s=config.duration_s,
         sensor_nodes=[_summary_node(node) for node in config.sensor_nodes],
-        default_runs=config.monte_carlo.default_runs,
+        default_runs=config.monte_carlo.quick_runs,
     )
 
 
