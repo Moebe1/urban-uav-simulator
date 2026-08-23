@@ -83,7 +83,7 @@ uv run python -m uavsim.cli campaign \
   --yes
 ```
 
-`--runs` means runs **per selected sensor set**. With `--ablation all`, 10,000 means 40,000 total simulations. Start with 10–100 runs to validate the machine and assumptions before committing to that workload.
+`--runs` means runs **per selected sensor set**. With `--ablation all`, 10,000 means 50,000 total simulations. Start with 10–100 runs to validate the machine and assumptions before committing to that workload.
 
 A single replay-bearing run can be inspected without writing campaign artifacts:
 
@@ -106,13 +106,13 @@ uv run python -m uavsim.cli benchmark \
 
 ## Preset assumptions
 
-All presets share the same 60 s, 0.1 s-step urban scenario and four-node geometry. Their values live in `configs/` and are intentionally replaceable.
+All presets share the same 60 s, 0.1 s-step urban scenario and five-node geometry (four corner posts plus the raised central LiDAR mast). Their values live in `configs/` and are intentionally replaceable.
 
-| Preset | Interpretation | Camera range / angular noise | Acoustic range / angular noise | LiDAR range / base noise |
-|---|---|---|---|---|
-| `prototype` | inexpensive COTS hypothesis | 130 m / 2.5° az, 1.8° el | 110 m / 8° az, 6° el | 100 m / 0.8 m |
-| `mid_tier` | improved optics, arrays, and LiDAR | 180 m / 1.2° az, 0.9° el | 160 m / 4° az, 3° el | 160 m / 0.35 m |
-| `deployment` | ambitious high-quality envelope | 240 m / 0.55° az, 0.40° el | 220 m / 2° az, 1.5° el | 230 m / 0.15 m |
+| Preset | Interpretation | Camera range / angular noise | Acoustic range / angular noise | RF range / angular noise | LiDAR range / base noise |
+|---|---|---|---|---|---|
+| `prototype` | inexpensive COTS hypothesis | 130 m / 2.5° az, 1.8° el | 110 m / 8° az, 6° el | 250 m / 12° az, 25° el | 100 m / 0.8 m |
+| `mid_tier` | improved optics, arrays, and LiDAR | 180 m / 1.2° az, 0.9° el | 160 m / 4° az, 3° el | 300 m / 8° az, 18° el | 160 m / 0.35 m |
+| `deployment` | ambitious high-quality envelope | 240 m / 0.55° az, 0.40° el | 220 m / 2° az, 1.5° el | 400 m / 4° az, 10° el | 230 m / 0.15 m |
 
 These are model parameters, not specifications for named products. Detection probability and clutter assumptions are also preset-specific; inspect the YAML before interpreting results.
 
