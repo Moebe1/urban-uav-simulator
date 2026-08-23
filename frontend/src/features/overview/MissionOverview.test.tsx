@@ -99,4 +99,17 @@ describe('MissionOverview', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Check the campaign inputs: runs must be less than or equal to 10000')
   })
+
+  it.each(['', '   '])('rejects a blank root seed', async (seed) => {
+    const api = apiStub()
+    const user = userEvent.setup()
+    render(<MissionOverview api={api} />)
+
+    await user.clear(await screen.findByLabelText(/root seed/i))
+    if (seed) await user.type(screen.getByLabelText(/root seed/i), seed)
+    await user.click(screen.getByRole('button', { name: /launch simulation/i }))
+
+    expect(api.startRun).not.toHaveBeenCalled()
+    expect(await screen.findByRole('alert')).toHaveTextContent('Enter a whole root seed')
+  })
 })

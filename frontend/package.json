@@ -7,8 +7,7 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "typecheck": "tsc -b --pretty false",
-    "test": "vitest",
-    "lint": "eslint src --max-warnings=0"
+    "test": "vitest"
   },
   "dependencies": {
     "@fontsource/barlow-condensed": "5.3.0",

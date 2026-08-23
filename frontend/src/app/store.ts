@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { Job, RunRequest, SimulatorApi } from '../api'
 
 const terminalStatuses = new Set<Job['status']>(['completed', 'failed', 'cancelled'])
@@ -6,35 +6,67 @@ const terminalStatuses = new Set<Job['status']>(['completed', 'failed', 'cancell
 export function useCampaign(api: SimulatorApi, pollIntervalMs: number) {
   const [job, setJob] = useState<Job | null>(null)
   const [error, setError] = useState<unknown>(null)
+  const generation = useRef(0)
+  const pollingController = useRef<AbortController | null>(null)
+
+  function invalidatePolling() {
+    generation.current += 1
+    pollingController.current?.abort()
+    pollingController.current = null
+    return generation.current
+  }
 
   useEffect(() => {
     if (!job || terminalStatuses.has(job.status)) return
     const controller = new AbortController()
-    const timeout = window.setTimeout(async () => {
+    const pollGeneration = generation.current
+    pollingController.current = controller
+    let timeout: number | undefined
+    const isCurrent = () => !controller.signal.aborted && generation.current === pollGeneration
+    const schedule = () => {
+      timeout = window.setTimeout(() => { void poll() }, pollIntervalMs)
+    }
+    const poll = async () => {
       try {
-        setJob(await api.getRun(job.job_id, controller.signal))
+        const nextJob = await api.getRun(job.job_id, controller.signal)
+        if (!isCurrent()) return
+        setError(null)
+        setJob(nextJob)
+        if (!terminalStatuses.has(nextJob.status)) schedule()
       } catch (nextError) {
-        if (!controller.signal.aborted) setError(nextError)
+        if (!isCurrent()) return
+        setError(nextError)
+        schedule()
       }
-    }, pollIntervalMs)
+    }
+    schedule()
     return () => {
       controller.abort()
-      window.clearTimeout(timeout)
+      if (timeout !== undefined) window.clearTimeout(timeout)
+      if (pollingController.current === controller) pollingController.current = null
     }
   }, [api, job, pollIntervalMs])
 
   async function start(request: RunRequest) {
+    const requestGeneration = invalidatePolling()
     setError(null)
-    setJob(await api.startRun(request))
+    try {
+      const nextJob = await api.startRun(request)
+      if (generation.current === requestGeneration) setJob(nextJob)
+    } catch (nextError) {
+      if (generation.current === requestGeneration) setError(nextError)
+    }
   }
 
   async function cancel() {
     if (!job) return
+    const requestGeneration = invalidatePolling()
     setError(null)
     try {
-      setJob(await api.cancelRun(job.job_id))
+      const nextJob = await api.cancelRun(job.job_id)
+      if (generation.current === requestGeneration) setJob(nextJob)
     } catch (nextError) {
-      setError(nextError)
+      if (generation.current === requestGeneration) setError(nextError)
     }
   }
 

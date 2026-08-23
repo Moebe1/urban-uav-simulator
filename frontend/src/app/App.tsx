@@ -1,13 +1,7 @@
-import { useEffect } from 'react'
 import { Link, Route, Routes } from 'react-router-dom'
 import { Navigation, OverviewRoute, PlaceholderRoute } from './routes'
-import { loadTypeGpuWhenAvailable } from '../scene/typegpu/capability'
 
 export function App() {
-  useEffect(() => {
-    void loadTypeGpuWhenAvailable()
-  }, [])
-
   return <div className="app-shell">
     <header className="topbar">
       <Link className="brand" to="/">UAV / evaluation instrument</Link>

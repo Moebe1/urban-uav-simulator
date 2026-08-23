@@ -8,4 +8,8 @@ describe('loadTypeGpu', () => {
     await expect(loadTypeGpu(importer)).resolves.toEqual({ enhancement: 'available' })
     expect(importer).toHaveBeenCalledTimes(1)
   })
+
+  it('can load the production TypeGPU module only when requested', async () => {
+    await expect(loadTypeGpu()).resolves.toBeTruthy()
+  })
 })

@@ -46,7 +46,7 @@ export function MissionOverview({ api = defaultApi, pollIntervalMs = 1_000 }: { 
       setFormError('Choose whole runs per sensor set between 1 and 10,000.')
       return
     }
-    if (!Number.isSafeInteger(parsedSeed) || parsedSeed < 0 || parsedSeed > MAX_SAFE_SEED) {
+    if (seed.trim() === '' || !Number.isSafeInteger(parsedSeed) || parsedSeed < 0 || parsedSeed > MAX_SAFE_SEED) {
       setFormError(`Enter a whole root seed from 0 to ${MAX_SAFE_SEED.toLocaleString()}.`)
       return
     }
