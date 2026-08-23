@@ -119,3 +119,14 @@ def test_named_ablation_disables_the_matching_modality(
 def test_simulation_rejects_campaign_only_ablation_name(prototype_config: SimulatorConfig) -> None:
     with pytest.raises(ValueError, match="ablation"):
         run_simulation(prototype_config, root_seed=5, run_id=0, ablation="all")
+
+
+def test_ablation_does_not_change_truth_trajectory(prototype_config: SimulatorConfig) -> None:
+    """Catches deriving a trajectory stream from a campaign selection label."""
+
+    full = run_simulation(prototype_config, root_seed=5, run_id=0, ablation="full", keep_replay=True)
+    no_lidar = run_simulation(prototype_config, root_seed=5, run_id=0, ablation="no_lidar", keep_replay=True)
+
+    assert full.replay is not None
+    assert no_lidar.replay is not None
+    assert full.replay.truth == no_lidar.replay.truth

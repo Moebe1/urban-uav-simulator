@@ -49,6 +49,15 @@ def test_sensor_streams_do_not_change_when_unrelated_sensor_is_disabled() -> Non
     assert_observations_equal(full_camera, ablated_camera)
 
 
+def test_sensor_stream_derivation_includes_the_preset() -> None:
+    """Catches identical retained streams for distinct configured sensor-performance presets."""
+
+    prototype = SensorSuite.from_config(load_config(CONFIG_DIR / "prototype.yaml"), root_seed=77, run_id=4)
+    deployment = SensorSuite.from_config(load_config(CONFIG_DIR / "deployment.yaml"), root_seed=77, run_id=4)
+
+    assert prototype.sensors[0].target_rng.integers(0, 2**32) != deployment.sensors[0].target_rng.integers(0, 2**32)
+
+
 def test_sensor_suite_orders_same_timestamp_observations_by_sensor_id() -> None:
     """Catches output retaining configuration order instead of deterministic sensor-ID order."""
 

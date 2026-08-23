@@ -558,12 +558,25 @@ git commit -m "feat: evaluate reproducible simulation runs"
 - Test: `tests/test_cli.py`
 
 **Interfaces:**
-- Consumes: `run_simulation`, config path, root seed, run count, worker count, and ablation names.
-- Produces: `run_campaign(request: CampaignRequest, progress=None, cancelled=None) -> CampaignResult`.
+- Consumes: `run_simulation`, a validated `SimulatorConfig`, root seed, run count, worker count, and canonical ablation names.
+- Produces: `CampaignRequest(config: SimulatorConfig, root_seed: int, runs: int, workers: int, ablations: tuple[str, ...], replay_run_id: int = 0, replay_ablation: str = "full")`, validating 1–10,000 runs per set, positive workers, canonical nonempty unique ablations, and a selected replay pair.
+- Produces: `MetricSummary(sample_count, failure_count, mean, std, p05, p50, p95)`, with nullable statistics when no finite samples exist.
+- Produces: `Distribution(bin_edges: tuple[float, ...], counts: tuple[int, ...], failure_count: int)` using at most 30 server-computed bins.
+- Produces: `AblationAggregate` containing summaries and distributions for detection time, RMSE, availability, and accepted false alarms plus false-track probability.
+- Produces: `PairedDelta` summaries for each ablation against `full`, pairing by run ID and excluding censored pairs from continuous metrics while reporting failure-rate deltas directly.
+- Produces: `CampaignResult(request, runs, aggregates, paired_deltas, replay, elapsed_s, workers)` and `without_runtime()` excluding elapsed time and worker metadata.
+- Produces: `aggregate_runs(runs: tuple[RunMetrics, ...]) -> dict[str, AblationAggregate]`.
+- Produces: `run_campaign(request: CampaignRequest, progress: Callable[[int, int], None] | None = None, cancelled: Callable[[], bool] | None = None) -> CampaignResult`.
 - Produces: `write_campaign(result, output_dir) -> Path`.
-- Produces CLI commands `uavsim run`, `uavsim campaign`, and `uavsim benchmark`.
+- Produces: Typer `app` and `main()` with CLI commands `uavsim run`, `uavsim campaign`, and `uavsim benchmark`; add `typer>=0.16,<1` as a runtime dependency.
 
-- [ ] **Step 1: Write failing paired-seed and worker-invariance tests**
+Seed policy: derive truth and all retained sensor streams only from preset/config, root seed, run ID, sensor ID, modality, and stream name. Ablation is selection metadata and must not enter random seed derivation, so paired runs share truth and retained observations.
+
+Replay policy: process-pool workers return `RunMetrics` only. After metrics complete, rerun exactly `(replay_run_id, replay_ablation)` in the parent with `keep_replay=True`; verify its `RunMetrics` equals the worker result before retaining its bounded replay.
+
+Parallel policy: use a top-level serializable worker and keep at most `2 * workers` futures in flight. Progress and cancellation callbacks execute only in the parent. On cancellation, stop submission, cancel pending futures, and raise `CampaignCancelled`. On worker failure, cancel pending futures and raise `CampaignFailed(run_id, ablation, category)`.
+
+- [x] **Step 1: Write failing paired-seed and worker-invariance tests**
 
 ```python
 def test_campaign_pairs_run_ids_across_ablations(tiny_config) -> None:
@@ -579,11 +592,11 @@ def test_campaign_is_identical_across_worker_counts(tiny_config) -> None:
     assert sequential.without_runtime() == parallel.without_runtime()
 ```
 
-- [ ] **Step 2: Verify failures, implement bounded parallel campaign execution, and verify pass**
+- [x] **Step 2: Verify failures, implement bounded parallel campaign execution, and verify pass**
 
-Use `concurrent.futures.ProcessPoolExecutor`, stable input ordering, and final sorting by `(ablation, run_id)`. Return only `RunMetrics` from workers. If a worker raises, cancel pending work and raise `CampaignFailed` with run ID and exception category.
+Use `concurrent.futures.ProcessPoolExecutor`, bounded in-flight submission, stable input ordering, and final sorting by `(ablation, run_id)`. Return only `RunMetrics` from workers. Call progress/cancellation only in the parent. If a worker raises, cancel pending work and raise `CampaignFailed` with run ID, ablation, and exception category.
 
-- [ ] **Step 3: Write failing aggregate and artifact tests**
+- [x] **Step 3: Write failing aggregate and artifact tests**
 
 ```python
 def test_aggregate_reports_failures_and_percentiles() -> None:
@@ -601,11 +614,11 @@ def test_artifacts_are_atomic_and_replay_is_bounded(tmp_path, campaign_result) -
     assert not list(output.glob("*.tmp"))
 ```
 
-- [ ] **Step 4: Implement aggregation and atomic artifact writing**
+- [x] **Step 4: Implement aggregation and atomic artifact writing**
 
-Write to sibling `.tmp` files, flush and close, then replace final files. Store dependency versions, seed scheme version, selected ablations, requested runs per sensor set, total runs, workers, and elapsed time.
+Write to sibling `.tmp` files, flush and close, then replace final files. Store dependency versions, seed scheme version, selected ablations, requested runs per sensor set, total runs, workers, elapsed time, aggregate summaries, Python-computed distribution bins, paired deltas, and the explicitly rerun bounded replay.
 
-- [ ] **Step 5: Write failing CLI tests**
+- [x] **Step 5: Write failing CLI tests**
 
 ```python
 def test_campaign_cli_states_total_before_running(runner, tmp_path) -> None:
@@ -616,11 +629,11 @@ def test_campaign_cli_states_total_before_running(runner, tmp_path) -> None:
     assert "root seed" in result.stdout.lower()
 ```
 
-- [ ] **Step 6: Implement CLI commands and benchmark output**
+- [x] **Step 6: Implement CLI commands and benchmark output**
 
-`run` keeps one replay; `campaign` defaults to all four sensor sets; `benchmark` runs 100, 1,000, and 10,000 simulations unless explicit sizes are supplied and reports wall time plus peak resident memory. Require explicit `--yes` when total runs exceed 10,000.
+Use Typer. `run` keeps one replay; `campaign` resolves preset names/paths at the CLI boundary and defaults to all four sensor sets; `benchmark` runs 100, 1,000, and 10,000 simulations unless explicit sizes are supplied and reports wall time plus peak resident memory using `resource.getrusage`. Require explicit `--yes` when total runs exceed 10,000. `--ablation all` expands to all four canonical run values and is never stored as a run ablation.
 
-- [ ] **Step 7: Verify campaign, artifact, and CLI behavior**
+- [x] **Step 7: Verify campaign, artifact, and CLI behavior**
 
 Run: `python -m pytest tests/test_monte_carlo.py tests/test_artifacts.py tests/test_cli.py -q`
 
@@ -628,7 +641,7 @@ Run: `uavsim campaign --config prototype --runs 8 --workers 2 --seed 42 --ablati
 
 Expected: 32 total runs complete and JSON/CSV/replay/config artifacts are created.
 
-- [ ] **Step 8: Commit campaigns and CLI**
+- [x] **Step 8: Commit campaigns and CLI**
 
 ```bash
 git add src/uavsim/evaluation/monte_carlo.py src/uavsim/artifacts.py src/uavsim/cli.py tests/test_monte_carlo.py tests/test_artifacts.py tests/test_cli.py

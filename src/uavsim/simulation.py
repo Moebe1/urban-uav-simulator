@@ -51,7 +51,7 @@ def run_simulation(
     """Execute one deterministic run using an evaluator-only observation boundary."""
 
     run_config = _config_for_ablation(config, ablation)
-    truth = generate_trajectory(config, derive_seed(root_seed, config.preset, ablation, run_id))
+    truth = generate_trajectory(config, derive_seed(root_seed, config.preset, run_id, "trajectory"))
     suite = SensorSuite.from_config(run_config, root_seed=root_seed, run_id=run_id)
     tracker = Tracker(run_config.fusion, run_config.sensor_nodes, run_config.world.size_m)
     estimates: list[TrackEstimate] = []

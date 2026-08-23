@@ -55,8 +55,12 @@ class SensorSuite:
                     _ScheduledSensor(
                         sensor=sensor,
                         rate_hz=sensor_config.rate_hz,
-                        target_rng=rng_for(root_seed, run_id, node.sensor_id, f"{modality.value}:target"),
-                        clutter_rng=rng_for(root_seed, run_id, node.sensor_id, f"{modality.value}:clutter"),
+                        target_rng=rng_for(
+                            root_seed, config.preset, run_id, node.sensor_id, f"{modality.value}:target"
+                        ),
+                        clutter_rng=rng_for(
+                            root_seed, config.preset, run_id, node.sensor_id, f"{modality.value}:clutter"
+                        ),
                     )
                 )
         return cls(world=World.from_config(config), time_step_s=config.time_step_s, sensors=tuple(scheduled))

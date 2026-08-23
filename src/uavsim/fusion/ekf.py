@@ -25,7 +25,8 @@ def predict(
         for axis in range(3):
             indices = (axis, axis + 3)
             process[np.ix_(indices, indices)] = block * acceleration_std**2
-    return transition @ state, transition @ covariance @ transition.T + process
+    predicted_covariance = transition @ covariance @ transition.T + process
+    return transition @ state, (predicted_covariance + predicted_covariance.T) / 2.0
 
 
 def bearing_measurement(state: NDArray[np.float64], sensor_position: NDArray[np.float64]) -> NDArray[np.float64]:
@@ -82,6 +83,7 @@ def _joseph_update(
     identity = np.eye(6, dtype=np.float64)
     updated_covariance = (identity - gain @ jacobian) @ covariance @ (identity - gain @ jacobian).T
     updated_covariance += gain @ measurement_covariance @ gain.T
+    updated_covariance = (updated_covariance + updated_covariance.T) / 2.0
     return state + gain @ innovation, updated_covariance, distance
 
 
