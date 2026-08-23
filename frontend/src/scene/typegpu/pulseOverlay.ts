@@ -7,7 +7,7 @@ import tgpu from 'typegpu'
 import * as d from 'typegpu/data'
 import type { PulseOverlayHandle, PulseState } from './enhancement'
 
-const Params = d.struct({ progress: d.f32, accepted: d.f32, active: d.f32 })
+const Params = d.struct({ progress: d.f32, accepted: d.f32, activeFlag: d.f32 })
 
 export async function createPulseOverlay(canvas: HTMLCanvasElement): Promise<PulseOverlayHandle | null> {
   if (!('gpu' in navigator)) return null
@@ -25,7 +25,7 @@ export async function createPulseOverlay(canvas: HTMLCanvasElement): Promise<Pul
   const format = navigator.gpu.getPreferredCanvasFormat()
   context.configure({ device: root.device, format, alphaMode: 'premultiplied' })
 
-  const paramsBuffer = root.createBuffer(Params, { progress: 0, accepted: 0, active: 0 }).$usage('uniform')
+  const paramsBuffer = root.createBuffer(Params, { progress: 0, accepted: 0, activeFlag: 0 }).$usage('uniform')
   const params = paramsBuffer.as('uniform')
 
   const vertex = tgpu.vertexFn({
@@ -44,7 +44,7 @@ export async function createPulseOverlay(canvas: HTMLCanvasElement): Promise<Pul
     let radius = length(in.uv);
     let ring = 0.15 + params.progress * 0.75;
     let band = smoothstep(0.09, 0.0, abs(radius - ring));
-    let fade = (1.0 - params.progress) * params.active;
+    let fade = (1.0 - params.progress) * params.activeFlag;
     let accepted = vec3f(0.184, 0.663, 0.627);
     let rejected = vec3f(0.906, 0.659, 0.294);
     let color = mix(rejected, accepted, params.accepted);
@@ -61,7 +61,7 @@ export async function createPulseOverlay(canvas: HTMLCanvasElement): Promise<Pul
       paramsBuffer.write({
         progress: Math.min(Math.max(state.progress, 0), 1),
         accepted: state.accepted ? 1 : 0,
-        active: state.active ? 1 : 0,
+        activeFlag: state.active ? 1 : 0,
       })
       pipeline
         .withColorAttachment({

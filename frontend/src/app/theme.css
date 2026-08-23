@@ -82,7 +82,7 @@ button:disabled { cursor: not-allowed; opacity: .5; }
 .selection-tooltip { bottom: 10px; left: 10px; }
 .scene-scan { animation: scan-pulse 2.4s ease-in-out infinite; background: #2fa9a0; height: 540px; pointer-events: none; position: absolute; top: 0; width: 1px; }
 .event-pulse { align-items: flex-end; bottom: 10px; display: flex; flex-direction: column; gap: 4px; pointer-events: none; position: absolute; right: 10px; }
-.event-pulse canvas { height: 96px; width: 96px; }
+.replay-scene .event-pulse canvas { height: 96px !important; width: 96px !important; }
 .event-pulse-status { background: rgba(21, 27, 30, .86); color: #b7c1bd; font-size: .62rem; margin: 0; padding: 4px 7px; }
 .camera-controls { display: flex; gap: 8px; left: 10px; position: absolute; top: 10px; }
 .camera-controls button { background: rgba(21, 27, 30, .86); border: 1px solid #53605e; color: #e8ece8; font-size: .66rem; min-height: 30px; padding: 5px 9px; }
