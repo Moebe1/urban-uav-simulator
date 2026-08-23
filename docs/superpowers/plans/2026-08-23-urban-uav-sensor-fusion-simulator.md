@@ -42,7 +42,7 @@ These are synthetic starting hypotheses, not measured or vendor-backed performan
 - Mid-tier LiDAR: 160 metre range, 10 Hz, 0.92 detection probability, per-axis standard deviation `0.35 + 0.004 * range` metres, and 0.01 clutter observations per second.
 - Deployment LiDAR: 230 metre range, 10 Hz, 0.97 detection probability, per-axis standard deviation `0.15 + 0.002 * range` metres, and 0.005 clutter observations per second.
 - EKF acceleration standard deviation: 2 metres per second squared; bearing gate: chi-square 9.21; position gate: chi-square 11.34; confirmation: 3 accepted updates within 2 seconds; coast expiry: 3 seconds.
-- Default trajectory envelope: 12 to 25 metres per second and 25 to 80 metres altitude.
+- Default instantaneous trajectory envelope: 0 to 15 metres per second, allowing realistic slowing or hovering inside the small block, and 25 to 80 metres altitude.
 - Valid detection error threshold: 20 metres.
 
 ## Target File Map

@@ -146,17 +146,19 @@ class ScenarioConfig:
         for field_name in (
             "duration_s",
             "time_step_s",
-            "min_speed_mps",
             "max_speed_mps",
             "min_altitude_m",
             "max_altitude_m",
             "valid_detection_error_m",
         ):
             object.__setattr__(self, field_name, _finite(getattr(self, field_name), field_name, minimum=0.0))
+        object.__setattr__(self, "min_speed_mps", _finite(self.min_speed_mps, "min_speed_mps"))
         if self.duration_s <= 0.0:
             raise ValueError("duration_s must be positive")
         if self.time_step_s <= 0.0:
             raise ValueError("time_step_s must be positive")
+        if self.min_speed_mps < 0.0:
+            raise ValueError("min_speed_mps must be non-negative")
         if self.duration_s != 60.0:
             raise ValueError("duration_s must be exactly 60.0 seconds")
         if self.time_step_s != 0.1:

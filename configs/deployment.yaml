@@ -15,8 +15,8 @@ world:
 scenario:
   duration_s: 60.0
   time_step_s: 0.1
-  min_speed_mps: 12.0
-  max_speed_mps: 25.0
+  min_speed_mps: 0.0
+  max_speed_mps: 15.0
   min_altitude_m: 25.0
   max_altitude_m: 80.0
   valid_detection_error_m: 20.0

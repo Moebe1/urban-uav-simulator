@@ -65,6 +65,31 @@ def test_load_config_rejects_invalid_numeric_ranges(tmp_path: Path) -> None:
         load_config(invalid)
 
 
+def test_load_config_accepts_zero_speed_floor_and_rejects_negative_floor(tmp_path: Path) -> None:
+    valid_document = yaml.safe_load((CONFIG_DIR / "prototype.yaml").read_text(encoding="utf-8"))
+    valid_document["scenario"]["min_speed_mps"] = 0.0
+    valid = tmp_path / "zero-speed-floor.yaml"
+    valid.write_text(yaml.safe_dump(valid_document), encoding="utf-8")
+
+    assert load_config(valid).scenario.min_speed_mps == 0.0
+
+    invalid_document = yaml.safe_load((CONFIG_DIR / "prototype.yaml").read_text(encoding="utf-8"))
+    invalid_document["scenario"]["min_speed_mps"] = -0.1
+    invalid = tmp_path / "negative-speed-floor.yaml"
+    invalid.write_text(yaml.safe_dump(invalid_document), encoding="utf-8")
+
+    with pytest.raises(ValueError, match="min_speed_mps must be non-negative"):
+        load_config(invalid)
+
+
+@pytest.mark.parametrize("preset", ["prototype", "mid_tier", "deployment"])
+def test_presets_use_the_locked_zero_to_fifteen_speed_envelope(preset: str) -> None:
+    config = load_config(CONFIG_DIR / f"{preset}.yaml")
+
+    assert config.scenario.min_speed_mps == 0.0
+    assert config.scenario.max_speed_mps == 15.0
+
+
 @pytest.mark.parametrize(
     ("field_name", "value", "message"),
     [
