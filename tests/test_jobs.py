@@ -167,3 +167,11 @@ def test_replay_reports_the_replayed_runs_evaluated_metrics(client: TestClient) 
     assert metrics["detection_time_s"] is None or metrics["detection_time_s"] >= 0.0
     assert 0.0 <= metrics["track_availability"] <= 1.0
     assert isinstance(metrics["false_track"], bool)
+
+    diagnosis = payload["diagnosis"]
+    assert set(diagnosis) == {"initialization", "episodes"}
+    if diagnosis["initialization"] is not None:
+        assert diagnosis["initialization"]["method"] in {"lidar", "bearings"}
+    for episode in diagnosis["episodes"]:
+        assert episode["start_s"] <= episode["end_s"]
+        assert 0.0 <= episode["coast_fraction"] <= 1.0

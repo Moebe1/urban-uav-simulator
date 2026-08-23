@@ -15,7 +15,9 @@ import numpy as np
 
 from uavsim.artifacts import write_campaign
 from uavsim.config import SimulatorConfig, load_config
+from uavsim.evaluation.diagnosis import diagnose_run
 from uavsim.evaluation.monte_carlo import ALL, CampaignCancelled, CampaignRequest, CampaignResult, run_campaign
+from uavsim.geometry import World
 
 from .models import (
     AblationAggregateDTO,
@@ -30,7 +32,10 @@ from .models import (
     MetricSummaryDTO,
     ObservationDTO,
     PairedDeltaDTO,
+    ReplayDiagnosisDTO,
     ReplayDTO,
+    ReplayEpisodeDTO,
+    ReplayInitializationDTO,
     ReplayRunMetricsDTO,
     ReplaySensorNodeDTO,
     ResultsDTO,
@@ -382,6 +387,7 @@ def _replay_dto(job_id: str, preset: str, result: CampaignResult) -> ReplayDTO:
             )
             for item in replay.associations
         ],
+        diagnosis=_diagnosis_dto(replay, config),
         run_metrics=ReplayRunMetricsDTO(
             detection_time_s=_finite_or_none(result.replay.metrics.detection_time_s),
             position_rmse_m=_finite_or_none(result.replay.metrics.position_rmse_m),
@@ -389,6 +395,40 @@ def _replay_dto(job_id: str, preset: str, result: CampaignResult) -> ReplayDTO:
             accepted_false_alarms_per_min=result.replay.metrics.accepted_false_alarms_per_min,
             false_track=result.replay.metrics.false_track,
         ),
+    )
+
+
+def _diagnosis_dto(replay: object, config: object) -> ReplayDiagnosisDTO:
+    lidar_node = next((node for node in config.sensor_nodes if node.lidar is not None), None)
+    diagnosis = diagnose_run(
+        replay.truth,
+        replay.estimates,
+        replay.associations,
+        buildings=World.from_config(config).buildings,
+        lidar_position=None if lidar_node is None else tuple(float(value) for value in lidar_node.position),
+        threshold_m=config.scenario.valid_detection_error_m,
+    )
+    initialization = None
+    if diagnosis.initialization is not None:
+        initialization = ReplayInitializationDTO(
+            time_s=diagnosis.initialization.time_s,
+            method=diagnosis.initialization.method,
+            initial_error_m=_finite_or_none(diagnosis.initialization.initial_error_m),
+        )
+    return ReplayDiagnosisDTO(
+        initialization=initialization,
+        episodes=[
+            ReplayEpisodeDTO(
+                start_s=episode.start_s,
+                end_s=episode.end_s,
+                peak_error_m=episode.peak_error_m,
+                coast_fraction=episode.coast_fraction,
+                out_of_gate_rejections=episode.out_of_gate_rejections,
+                accepted_clutter=episode.accepted_clutter,
+                lidar_occluded_fraction=episode.lidar_occluded_fraction,
+            )
+            for episode in diagnosis.episodes
+        ],
     )
 
 

@@ -130,6 +130,18 @@ export interface Replay {
     accepted_false_alarms_per_min: number
     false_track: boolean
   }
+  diagnosis: {
+    initialization: { time_s: number; method: 'lidar' | 'bearings'; initial_error_m: number | null } | null
+    episodes: Array<{
+      start_s: number
+      end_s: number
+      peak_error_m: number
+      coast_fraction: number
+      out_of_gate_rejections: number
+      accepted_clutter: number
+      lidar_occluded_fraction: number | null
+    }>
+  }
 }
 
 export class ApiError extends Error {

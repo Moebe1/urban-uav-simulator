@@ -18,11 +18,32 @@ export function OperatorPanel({ replay, frame }: { replay: Replay; frame: Replay
         ? <><span className="mono">{capitalize(association.modality)} on {association.sensor_id} at {association.timestamp.toFixed(1)} s — {association.accepted ? 'Accepted' : 'Rejected'}.</span><br />{describeReason(association.reason, association.modality)}</>
         : 'No observation yet.'}</dd></div>
     </dl>
+    <DiagnosisSection replay={replay} />
     {association && <details className="operator-detail">
       <summary>Technical detail</summary>
       <p className="mono">reason={association.reason} · innovation={association.innovation_distance?.toFixed(2) ?? 'none'} · input_index={association.input_index}</p>
     </details>}
   </section>
+}
+
+function DiagnosisSection({ replay }: { replay: Replay }) {
+  const { initialization, episodes } = replay.diagnosis
+  return <div className="operator-diagnosis">
+    <h3>Why the track drifted</h3>
+    {initialization && <p>{initialization.method === 'lidar'
+      ? `The track started from a LiDAR position at ${initialization.time_s.toFixed(1)} s`
+      : `The track started from bearing triangulation at ${initialization.time_s.toFixed(1)} s`}
+      {initialization.initial_error_m !== null && ` with ${initialization.initial_error_m.toFixed(1)} m initial error`}.</p>}
+    {episodes.length === 0
+      ? <p>It did not: the estimate stayed within 20 m whenever it held a track.</p>
+      : episodes.map((episode) => <p key={episode.start_s}>
+        {episode.start_s.toFixed(1)}–{episode.end_s.toFixed(1)} s — error peaked at {episode.peak_error_m.toFixed(0)} m.
+        {episode.coast_fraction > 0.3 && ` No observation was accepted for ${(episode.coast_fraction * 100).toFixed(0)}% of this period, so the tracker coasted on its own prediction.`}
+        {episode.out_of_gate_rejections > 0 && ` ${episode.out_of_gate_rejections} observation${episode.out_of_gate_rejections === 1 ? ' was' : 's were'} rejected as inconsistent with the drifted prediction.`}
+        {episode.lidar_occluded_fraction !== null && episode.lidar_occluded_fraction > 0.3 && ` The drone was hidden from the LiDAR mast ${(episode.lidar_occluded_fraction * 100).toFixed(0)}% of the time.`}
+        {episode.accepted_clutter > 0 && ` ${episode.accepted_clutter} false observation${episode.accepted_clutter === 1 ? '' : 's'} pulled the track.`}
+      </p>)}
+  </div>
 }
 
 export function SceneLegend() {

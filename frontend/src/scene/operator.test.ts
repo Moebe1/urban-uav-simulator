@@ -4,7 +4,7 @@ import { describeReason, formatEnu, positionErrorM, trackStateAt, trackStateLabe
 
 const baseReplay: Replay = {
   job_id: 'job-42', run_id: 0, ablation: 'full', duration_s: 10, world_size_m: [200, 200, 60], buildings: [], sensor_nodes: [],
-  preset: 'prototype', run_metrics: { detection_time_s: 12.7, position_rmse_m: 42.7, track_availability: 0.75, accepted_false_alarms_per_min: 0.2, false_track: false },
+  preset: 'prototype', diagnosis: { initialization: { time_s: 0.5, method: 'lidar', initial_error_m: 3.2 }, episodes: [] }, run_metrics: { detection_time_s: 12.7, position_rmse_m: 42.7, track_availability: 0.75, accepted_false_alarms_per_min: 0.2, false_track: false },
   truth: [
     { timestamp: 0, uav_id: 'uav-1', state: [0, 0, 20, 0, 0, 0] },
     { timestamp: 10, uav_id: 'uav-1', state: [10, 20, 20, 0, 0, 0] },

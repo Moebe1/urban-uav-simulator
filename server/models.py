@@ -193,6 +193,27 @@ class AssociationDTO(_StrictModel):
     is_clutter: bool
 
 
+class ReplayInitializationDTO(_StrictModel):
+    time_s: float
+    method: Literal["lidar", "bearings"]
+    initial_error_m: float | None
+
+
+class ReplayEpisodeDTO(_StrictModel):
+    start_s: float
+    end_s: float
+    peak_error_m: float
+    coast_fraction: float
+    out_of_gate_rejections: int
+    accepted_clutter: int
+    lidar_occluded_fraction: float | None
+
+
+class ReplayDiagnosisDTO(_StrictModel):
+    initialization: ReplayInitializationDTO | None
+    episodes: list[ReplayEpisodeDTO] = Field(max_length=20)
+
+
 class ReplayRunMetricsDTO(_StrictModel):
     detection_time_s: float | None
     position_rmse_m: float | None
@@ -215,6 +236,7 @@ class ReplayDTO(_StrictModel):
     estimates: list[EstimateDTO] = Field(max_length=MAX_REPLAY_RECORDS)
     associations: list[AssociationDTO] = Field(max_length=MAX_REPLAY_RECORDS)
     run_metrics: ReplayRunMetricsDTO
+    diagnosis: ReplayDiagnosisDTO
 
 
 __all__ = [
@@ -234,6 +256,9 @@ __all__ = [
     "ObservationDTO",
     "PairedDeltaDTO",
     "ReplayDTO",
+    "ReplayDiagnosisDTO",
+    "ReplayEpisodeDTO",
+    "ReplayInitializationDTO",
     "ReplayRunMetricsDTO",
     "ReplaySensorNodeDTO",
     "ResultsDTO",

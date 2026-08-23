@@ -114,6 +114,9 @@ button:disabled { cursor: not-allowed; opacity: .5; }
 .operator-panel dl { border-top: 1px solid #53605e; display: grid; gap: 8px 20px; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); margin: 0; padding: 11px; }
 .operator-panel dt { color: #b7c1bd; font-size: .68rem; letter-spacing: .04em; text-transform: uppercase; }
 .operator-panel dd { color: #e8ece8; font-size: .78rem; line-height: 1.5; margin: 2px 0 0; }
+.operator-diagnosis { border-top: 1px solid #53605e; padding: 9px 11px; }
+.operator-diagnosis h3 { color: #b7c1bd; font-size: .68rem; letter-spacing: .04em; margin: 0 0 6px; text-transform: uppercase; }
+.operator-diagnosis p { color: #e8ece8; font-size: .78rem; line-height: 1.55; margin: 4px 0; max-width: 90ch; }
 .operator-detail { border-top: 1px solid #53605e; color: #b7c1bd; font-size: .68rem; padding: 7px 11px; }
 .operator-detail summary { cursor: pointer; }
 .operator-detail p { margin: 6px 0 0; }
