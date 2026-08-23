@@ -11,6 +11,8 @@ from ..config import LidarConfig
 from ..contracts import Modality, Observation, TruthSample
 from ..geometry import World
 
+_MAX_CLUTTER_ATTEMPTS_PER_RETURN = 128
+
 
 @dataclass(frozen=True, slots=True)
 class LidarSensor:
@@ -68,23 +70,33 @@ class LidarSensor:
         count = int(rng.poisson(self.config.clutter_rate_hz / self.config.rate_hz))
         observations: list[Observation] = []
         for _ in range(count):
-            direction = rng.normal(size=3)
-            direction /= np.linalg.norm(direction)
-            distance = self.config.range_m * float(rng.random() ** (1.0 / 3.0))
-            measurement = self.position + direction * distance
-            if not world.contains_point(measurement):
-                continue
-            observations.append(
-                Observation(
-                    timestamp=timestamp,
-                    sensor_id=self.sensor_id,
-                    modality=Modality.LIDAR,
-                    measurement=measurement,
-                    covariance=self._covariance(distance),
-                    confidence=0.05,
-                    is_clutter=True,
+            for _attempt in range(_MAX_CLUTTER_ATTEMPTS_PER_RETURN):
+                direction = rng.normal(size=3)
+                norm = float(np.linalg.norm(direction))
+                if norm == 0.0:
+                    continue
+                distance = self.config.range_m * float(rng.random() ** (1.0 / 3.0))
+                measurement = self.position + direction / norm * distance
+                if (
+                    not world.contains_point(measurement)
+                    or world.contains_building_point(measurement)
+                    or not world.line_of_sight(self.position, measurement)
+                ):
+                    continue
+                observations.append(
+                    Observation(
+                        timestamp=timestamp,
+                        sensor_id=self.sensor_id,
+                        modality=Modality.LIDAR,
+                        measurement=measurement,
+                        covariance=self._covariance(distance),
+                        confidence=0.05,
+                        is_clutter=True,
+                    )
                 )
-            )
+                break
+            else:
+                raise ValueError("unable to sample observable LiDAR clutter point")
         return tuple(observations)
 
 

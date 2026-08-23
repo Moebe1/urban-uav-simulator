@@ -49,6 +49,14 @@ def test_sensor_streams_do_not_change_when_unrelated_sensor_is_disabled() -> Non
     assert_observations_equal(full_camera, ablated_camera)
 
 
+def test_sensor_suite_orders_same_timestamp_observations_by_sensor_id() -> None:
+    """Catches output retaining configuration order instead of deterministic sensor-ID order."""
+
+    observations = SensorSuite.from_config(_two_clear_camera_config(), root_seed=77).observe(_truth_at(0.0))
+
+    assert [observation.sensor_id for observation in observations] == ["south-east", "south-west"]
+
+
 def _single_clear_camera_config() -> SimulatorConfig:
     config = load_config(CONFIG_DIR / "prototype.yaml")
     node = config.sensor_nodes[0]
@@ -65,6 +73,29 @@ def _single_clear_camera_config() -> SimulatorConfig:
         world=replace(config.world, buildings=()),
         sensor_nodes=(replace(node, camera=camera, acoustic=None, lidar=None),),
     )
+
+
+def _two_clear_camera_config() -> SimulatorConfig:
+    config = load_config(CONFIG_DIR / "prototype.yaml")
+    nodes = []
+    for node in config.sensor_nodes[:2]:
+        assert node.camera is not None
+        nodes.append(
+            replace(
+                node,
+                camera=replace(
+                    node.camera,
+                    range_m=500.0,
+                    detection_probability=1.0,
+                    fov_horizontal_rad=2.0 * np.pi,
+                    fov_vertical_rad=np.pi,
+                    clutter_rate_hz=0.0,
+                ),
+                acoustic=None,
+                lidar=None,
+            )
+        )
+    return replace(config, world=replace(config.world, buildings=()), sensor_nodes=tuple(nodes))
 
 
 def _truth_at(timestamp: float) -> TruthSample:

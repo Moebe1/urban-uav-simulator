@@ -79,6 +79,20 @@ def test_acoustic_emits_target_detection_through_building() -> None:
     assert observations[0].is_clutter is False
 
 
+def test_acoustic_suppresses_target_outside_its_vertical_field_of_view() -> None:
+    """Catches acoustic target observations that ignore configured vertical FoV."""
+
+    sensor = BearingSensor(
+        sensor_id="acoustic-1",
+        position=np.array([0.0, 10.0, 10.0]),
+        config=replace(_bearing_config(Modality.ACOUSTIC), fov_vertical_rad=0.2),
+    )
+    world = World(size_m=(200.0, 200.0, 120.0))
+    above_fov_truth = TruthSample(timestamp=1.0, state=np.array([100.0, 10.0, 60.0, 0.0, 0.0, 0.0]))
+
+    assert sensor.observe(above_fov_truth, world, np.random.default_rng(1)) == ()
+
+
 def test_acoustic_uncertainty_increases_with_range_and_ambient_noise() -> None:
     """Catches acoustic range or ambient noise being ignored for uncertainty."""
 
