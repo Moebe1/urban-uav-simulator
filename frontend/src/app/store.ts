@@ -5,7 +5,8 @@ const terminalStatuses = new Set<Job['status']>(['completed', 'failed', 'cancell
 
 export function useCampaign(api: SimulatorApi, pollIntervalMs: number) {
   const [job, setJob] = useState<Job | null>(null)
-  const [error, setError] = useState<unknown>(null)
+  const [actionError, setActionError] = useState<unknown>(null)
+  const [pollError, setPollError] = useState<unknown>(null)
   const generation = useRef(0)
   const pollingController = useRef<AbortController | null>(null)
 
@@ -37,12 +38,12 @@ export function useCampaign(api: SimulatorApi, pollIntervalMs: number) {
       try {
         const nextJob = await api.getRun(job.job_id, controller.signal)
         if (!isCurrent()) return
-        setError(null)
+        setPollError(null)
         setJob(nextJob)
         if (!terminalStatuses.has(nextJob.status)) schedule()
       } catch (nextError) {
         if (!isCurrent()) return
-        setError(nextError)
+        setPollError(nextError)
         schedule()
       }
     }
@@ -56,13 +57,13 @@ export function useCampaign(api: SimulatorApi, pollIntervalMs: number) {
 
   async function start(request: RunRequest) {
     const requestGeneration = invalidatePolling()
-    setError(null)
+    setActionError(null)
     try {
       const nextJob = await api.startRun(request)
       if (generation.current === requestGeneration) setJob(nextJob)
     } catch (nextError) {
       if (generation.current === requestGeneration) {
-        setError(nextError)
+        setActionError(nextError)
         resumePolling(requestGeneration)
       }
     }
@@ -71,17 +72,17 @@ export function useCampaign(api: SimulatorApi, pollIntervalMs: number) {
   async function cancel() {
     if (!job) return
     const requestGeneration = invalidatePolling()
-    setError(null)
+    setActionError(null)
     try {
       const nextJob = await api.cancelRun(job.job_id)
       if (generation.current === requestGeneration) setJob(nextJob)
     } catch (nextError) {
       if (generation.current === requestGeneration) {
-        setError(nextError)
+        setActionError(nextError)
         resumePolling(requestGeneration)
       }
     }
   }
 
-  return { job, error, start, cancel }
+  return { job, error: actionError ?? pollError, start, cancel }
 }

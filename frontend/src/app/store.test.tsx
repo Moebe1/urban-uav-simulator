@@ -80,12 +80,14 @@ describe('useCampaign', () => {
 
     expect(api.getRun).toHaveBeenCalledTimes(2)
     expect(result.current.job?.status).toBe('completed')
+    expect(result.current.error).toBeNull()
   })
 
   it('resumes the active campaign poll when a replacement start fails', async () => {
     vi.useFakeTimers()
+    const replacementError = new Error('replacement unavailable')
     const api = apiStub({
-      startRun: vi.fn().mockResolvedValueOnce(job('active')).mockRejectedValueOnce(new Error('replacement unavailable')),
+      startRun: vi.fn().mockResolvedValueOnce(job('active')).mockRejectedValueOnce(replacementError),
       getRun: vi.fn().mockResolvedValue(job('active', 'completed')),
     })
     const { result } = renderHook(() => useCampaign(api, 100))
@@ -95,15 +97,16 @@ describe('useCampaign', () => {
     await act(async () => { await vi.advanceTimersByTimeAsync(100) })
 
     expect(result.current.job?.status).toBe('completed')
-    expect(result.current.error).toBeNull()
+    expect(result.current.error).toBe(replacementError)
     expect(api.getRun).toHaveBeenCalledTimes(1)
   })
 
   it('resumes the active campaign poll when cancellation fails', async () => {
     vi.useFakeTimers()
+    const cancellationError = new Error('cancellation unavailable')
     const api = apiStub({
       startRun: vi.fn().mockResolvedValue(job('active')),
-      cancelRun: vi.fn().mockRejectedValue(new Error('cancellation unavailable')),
+      cancelRun: vi.fn().mockRejectedValue(cancellationError),
       getRun: vi.fn().mockResolvedValue(job('active', 'completed')),
     })
     const { result } = renderHook(() => useCampaign(api, 100))
@@ -113,7 +116,7 @@ describe('useCampaign', () => {
     await act(async () => { await vi.advanceTimersByTimeAsync(100) })
 
     expect(result.current.job?.status).toBe('completed')
-    expect(result.current.error).toBeNull()
+    expect(result.current.error).toBe(cancellationError)
     expect(api.getRun).toHaveBeenCalledTimes(1)
   })
 })
