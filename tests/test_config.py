@@ -82,6 +82,19 @@ def test_load_config_accepts_zero_speed_floor_and_rejects_negative_floor(tmp_pat
         load_config(invalid)
 
 
+@pytest.mark.parametrize("multiplier", [0.0, -0.1])
+def test_load_config_rejects_non_positive_acoustic_ambient_noise_multiplier(tmp_path: Path, multiplier: float) -> None:
+    """Catches a zero ambient multiplier producing invalid acoustic covariance."""
+
+    document = yaml.safe_load((CONFIG_DIR / "prototype.yaml").read_text(encoding="utf-8"))
+    document["sensor_nodes"][0]["acoustic"]["ambient_noise_multiplier"] = multiplier
+    invalid = tmp_path / "invalid-ambient-noise.yaml"
+    invalid.write_text(yaml.safe_dump(document), encoding="utf-8")
+
+    with pytest.raises(ValueError, match="ambient_noise_multiplier must be positive"):
+        load_config(invalid)
+
+
 @pytest.mark.parametrize("preset", ["prototype", "mid_tier", "deployment"])
 def test_presets_use_the_locked_zero_to_fifteen_speed_envelope(preset: str) -> None:
     config = load_config(CONFIG_DIR / f"{preset}.yaml")

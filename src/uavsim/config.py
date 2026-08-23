@@ -206,7 +206,7 @@ class BearingConfig:
         object.__setattr__(
             self,
             "ambient_noise_multiplier",
-            _finite(self.ambient_noise_multiplier, "ambient_noise_multiplier", minimum=0.0),
+            _finite(self.ambient_noise_multiplier, "ambient_noise_multiplier"),
         )
         if self.range_m <= 0.0 or self.rate_hz <= 0.0:
             raise ValueError("range_m and rate_hz must be positive")
@@ -214,8 +214,8 @@ class BearingConfig:
             raise ValueError("bearing standard deviations must be positive")
         if self.fov_horizontal_rad <= 0.0 or self.fov_vertical_rad <= 0.0:
             raise ValueError("bearing fields of view must be positive")
-        if self.ambient_noise_multiplier < 0.0:
-            raise ValueError("ambient_noise_multiplier must be non-negative")
+        if self.ambient_noise_multiplier <= 0.0:
+            raise ValueError("ambient_noise_multiplier must be positive")
 
     @property
     def max_range_m(self) -> float:
