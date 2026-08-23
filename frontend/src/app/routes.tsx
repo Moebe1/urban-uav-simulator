@@ -30,6 +30,6 @@ export function Navigation({ jobId = null }: { jobId?: string | null }) {
     <NavLink to={path('/')} end>Overview</NavLink>
     <NavLink to={path('/replay')}>Replay</NavLink>
     <NavLink to={path('/analytics')}>Analytics</NavLink>
-    <NavLink to={path('/ablations')}>Ablations</NavLink>
+    <NavLink to={path('/ablations')}>Sensor impact</NavLink>
   </nav>
 }

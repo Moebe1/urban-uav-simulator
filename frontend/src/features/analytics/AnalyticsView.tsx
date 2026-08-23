@@ -25,6 +25,16 @@ export function AnalyticsView({ api = defaultApi }: { api?: SimulatorApi }) {
       <p className="measure mono">{results.preset.replace('_', ' ')} · seed {results.seed} · {results.runs_per_set} runs per sensor set</p>
     </div>
     <p className="analysis-note">Every summary and histogram bin is computed by the simulator. Values are shown exactly as returned, with an em dash where a value is undefined.</p>
+    <details className="reading-guide">
+      <summary>How to read this</summary>
+      <ul>
+        <li><strong>Median</strong> is the middle result: half the test flights did better, half did worse.</li>
+        <li><strong>Detection time</strong> is how long until the system first pinned the drone within 20 m; flights where that never happened are counted separately as failures, not hidden.</li>
+        <li><strong>RMSE</strong> is the typical position error in metres — smaller means the track hugs the real flight path more closely.</li>
+        <li>Each column is the same set of flights with a different sensor mix, so columns are directly comparable.</li>
+        <li>A campaign this small is a functional check, not a statistically stable estimate — rerun with more flights before leaning on the numbers.</li>
+      </ul>
+    </details>
 
     <div className="table-scroll" tabIndex={0} role="region" aria-label="Sensor set comparison table">
     <table className="comparison-table">

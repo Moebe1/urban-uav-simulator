@@ -10,6 +10,6 @@ describe('Navigation', () => {
     expect(screen.getByRole('link', { name: 'Overview' })).toHaveAttribute('href', '/?job=job-42')
     expect(screen.getByRole('link', { name: 'Replay' })).toHaveAttribute('href', '/replay?job=job-42')
     expect(screen.getByRole('link', { name: 'Analytics' })).toHaveAttribute('href', '/analytics?job=job-42')
-    expect(screen.getByRole('link', { name: 'Ablations' })).toHaveAttribute('href', '/ablations?job=job-42')
+    expect(screen.getByRole('link', { name: 'Sensor impact' })).toHaveAttribute('href', '/ablations?job=job-42')
   })
 })

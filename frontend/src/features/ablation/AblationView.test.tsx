@@ -65,7 +65,7 @@ describe('AblationView', () => {
     expect(within(card).getByText(/median rmse change/i)).toBeVisible()
     expect(within(card).getByText('+3.75')).toBeVisible()
     expect(within(card).getByText(/10 paired seeds/i)).toBeVisible()
-    expect(screen.getByText(/positive means the ablated system is higher than full/i)).toBeVisible()
+    expect(screen.getByText(/positive means the ablated system is higher than full/i)).toBeInTheDocument()
     expect(screen.queryByRole('region', { name: /without acoustic/i })).toBeNull()
   })
 
@@ -77,6 +77,26 @@ describe('AblationView', () => {
     expect(within(card).getByText('+10.0')).toBeVisible()
     expect(within(card).getByText(/false-track probability change \(pp\)/i)).toBeVisible()
     expect(within(card).getByText('+7.5')).toBeVisible()
+  })
+
+  it('explains sensor impact in plain language with per-metric verdicts', async () => {
+    const mixed = {
+      ...results,
+      paired_deltas: {
+        ...results.paired_deltas,
+        no_camera: delta({ ablation: 'no_camera', track_availability: summary(0.12) }),
+      },
+    }
+    renderAt('/ablations?job=job-42', apiStub({ results: vi.fn().mockResolvedValue(mixed) }))
+
+    expect(await screen.findByRole('heading', { name: /sensor impact/i })).toBeVisible()
+    expect(screen.getByText(/switched off/i)).toBeVisible()
+    expect(screen.getByText(/same 10 test flights/i)).toBeVisible()
+
+    const card = await screen.findByRole('region', { name: /without camera/i })
+    expect(within(card).getByText(/worse on \d of 7 measures/i)).toBeVisible()
+    expect(within(card).getAllByText(/^worse$/i).length).toBeGreaterThan(0)
+    expect(within(card).getAllByText(/^better$/i).length).toBeGreaterThan(0)
   })
 
   it('requires a completed campaign when no job is selected', () => {

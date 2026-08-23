@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
@@ -38,6 +38,15 @@ function apiStub(overrides: Partial<SimulatorApi> = {}): SimulatorApi {
 }
 
 describe('MissionOverview', () => {
+  it('explains the simulator and the investment question in plain language', async () => {
+    render(<MissionOverview api={apiStub()} pollIntervalMs={60_000} />)
+
+    const explainer = await screen.findByRole('region', { name: /what is this/i })
+    expect(within(explainer).getByText(/synthetic/i)).toBeVisible()
+    expect(within(explainer).getByText(/which sensors/i)).toBeVisible()
+    expect(within(explainer).getByText(/not .*real-world/i)).toBeVisible()
+  })
+
   it('starts a reproducible run with visible scope', async () => {
     const api = apiStub()
     const onJobSelected = vi.fn()
@@ -78,7 +87,7 @@ describe('MissionOverview', () => {
 
     expect(await screen.findByRole('link', { name: /3d replay/i })).toHaveAttribute('href', '/replay?job=job-42')
     expect(screen.getByRole('link', { name: /analytics/i })).toHaveAttribute('href', '/analytics?job=job-42')
-    expect(screen.getByRole('link', { name: /ablations/i })).toHaveAttribute('href', '/ablations?job=job-42')
+    expect(screen.getByRole('link', { name: /sensor impact/i })).toHaveAttribute('href', '/ablations?job=job-42')
   })
 
   it('cancels an active campaign', async () => {

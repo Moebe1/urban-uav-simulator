@@ -66,6 +66,12 @@ export function MissionOverview({ api = defaultApi, pollIntervalMs = 1_000, sele
   }
 
   return <section className="overview" aria-labelledby="overview-title">
+    <section className="what-is-this" aria-label="What is this?">
+      <h2>What is this?</h2>
+      <p>A synthetic test bench for a drone-detection idea: one drone flies through a simulated 200 m city block watched by four fixed sensor posts — cameras, acoustic arrays, and one laser rangefinder (LiDAR). Everything here is simulated with assumed sensor quality; it is not measured real-world performance.</p>
+      <p><strong>How to use it in three steps:</strong> pick a sensor tier (how good you assume the hardware is), launch the simulation, then open <em>Sensor impact</em> to see how much worse detection gets when each sensor is switched off.</p>
+      <p><strong>Why it helps an investment decision:</strong> before buying hardware for a small prototype, it shows which sensors carry the detection task in these scenarios and which add little — so you can argue about assumptions and priorities, not guesses. It cannot promise field performance; that requires real measurements.</p>
+    </section>
     <div className="scenario-rail">
       <p className="eyebrow">Campaign input</p>
       <h1 id="overview-title">Urban airspace<br />evaluation</h1>
@@ -107,7 +113,7 @@ export function MissionOverview({ api = defaultApi, pollIntervalMs = 1_000, sele
       <p className="eyebrow">Scope evidence</p>
       <dl>
         <div><dt>Sensor nodes</dt><dd className="mono">{config?.sensor_nodes.length ?? '—'}</dd></div>
-        <div><dt>Sensor sets</dt><dd>full + 3 ablations</dd></div>
+        <div><dt>Sensor sets</dt><dd>full + 3 single-sensor-off</dd></div>
         <div><dt>Default worker count</dt><dd className="mono">1</dd></div>
       </dl>
       {config && <p className="description">{config.description}</p>}
@@ -126,14 +132,22 @@ function UrbanBlock({ config }: { config: ConfigSummary }) {
       <path className="block-trace" d="M44 111c43-45 71 28 112-44 33-58 71-39 100-10" />
       {config.sensor_nodes.map((node) => {
         const { x, y } = point(node.position)
+        // Wedge opens toward the block centre: sensors watch the block, not the outside.
+        const angle = Math.atan2(97 - y, 150 - x)
+        const spread = Math.PI / 5
+        const reach = 30
+        const [ax, ay] = [x + reach * Math.cos(angle - spread), y + reach * Math.sin(angle - spread)]
+        const [bx, by] = [x + reach * Math.cos(angle + spread), y + reach * Math.sin(angle + spread)]
+        const rightSide = x > 150
         return <g key={node.sensor_id} className="sensor-node">
-          <path className="sensor-arc" d={`M ${x - 25} ${y + 10} A 29 29 0 0 1 ${x + 25} ${y + 10}`} />
+          <path className="sensor-wedge" d={`M ${x} ${y} L ${ax} ${ay} A ${reach} ${reach} 0 0 1 ${bx} ${by} Z`} />
+          {node.modalities.includes('lidar') && <circle className="lidar-ring" cx={x} cy={y} r="7.5" />}
           <circle cx={x} cy={y} r="4" />
-          <text x={x + 7} y={y - 7}>{node.modalities.join(' / ')}</text>
+          <text x={rightSide ? x - 7 : x + 7} y={y - 9} textAnchor={rightSide ? 'end' : 'start'}>{node.modalities.join(' / ')}</text>
         </g>
       })}
     </svg>
-    <figcaption><span>Datum 0,0</span><span>Nodes mapped from preset summary</span><span>200 m block</span></figcaption>
+    <figcaption><span>Sensor positions for the selected tier</span><span>Wedges face the watched block · dashed line: example flight path (illustrative)</span><span>200 m block</span></figcaption>
   </figure>
 }
 
@@ -149,7 +163,7 @@ function CampaignStatus({ job, onCancel }: { job: Job | null; onCancel: () => Pr
     {job.status === 'completed' && <p className="campaign-links">Campaign complete. Results and replay are available.
       {job.replay_available && <Link to={`/replay?job=${encodeURIComponent(job.job_id)}`}>Open 3D replay</Link>}
       {job.results_available && <Link to={`/analytics?job=${encodeURIComponent(job.job_id)}`}>View analytics</Link>}
-      {job.results_available && <Link to={`/ablations?job=${encodeURIComponent(job.job_id)}`}>Compare ablations</Link>}
+      {job.results_available && <Link to={`/ablations?job=${encodeURIComponent(job.job_id)}`}>Compare sensor impact</Link>}
     </p>}
     {!terminal && <button className="secondary" type="button" onClick={() => void onCancel()}>Cancel campaign</button>}
   </div>

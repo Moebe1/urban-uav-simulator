@@ -78,6 +78,14 @@ describe('AnalyticsView', () => {
     expect(within(card).getAllByText('10').length).toBeGreaterThan(0)
   })
 
+  it('offers a plain-language reading guide', async () => {
+    renderAt('/analytics?job=job-42', apiStub())
+
+    const guide = await screen.findByText(/how to read this/i)
+    expect(guide).toBeVisible()
+    expect(screen.getByText(/median/i, { selector: '.reading-guide *' })).toBeInTheDocument()
+  })
+
   it('reports a loading state while results are pending', () => {
     renderAt('/analytics?job=job-42', apiStub({ results: vi.fn().mockReturnValue(new Promise(() => {})) }))
 

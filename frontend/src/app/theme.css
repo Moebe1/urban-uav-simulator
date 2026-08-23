@@ -49,7 +49,6 @@ button:disabled { cursor: not-allowed; opacity: .5; }
 .block-grid { fill: none; stroke: #53605e; stroke-width: .7; }
 .block-trace { animation: trace 4.5s ease-in-out infinite; fill: none; stroke: #e7a84b; stroke-dasharray: 4 5; stroke-width: 1.5; }
 .sensor-node circle { fill: #2fa9a0; stroke: #151b1e; stroke-width: 2; }
-.sensor-arc { fill: none; stroke: #2fa9a0; stroke-width: .8; }
 .sensor-node text { fill: #e8ece8; font-family: 'JetBrains Mono', monospace; font-size: 6px; }
 .urban-block figcaption { color: #b7c1bd; display: flex; font-family: 'JetBrains Mono', monospace; font-size: .62rem; justify-content: space-between; padding: 8px 4px 0; }
 .scope-strip { border-bottom: 1px solid #53605e; display: flex; flex-wrap: wrap; gap: 12px 18px; padding: 14px 0; font-size: .73rem; }
@@ -84,6 +83,21 @@ button:disabled { cursor: not-allowed; opacity: .5; }
 .event-pulse { align-items: flex-end; bottom: 10px; display: flex; flex-direction: column; gap: 4px; pointer-events: none; position: absolute; right: 10px; }
 .replay-scene .event-pulse canvas { height: 96px !important; width: 96px !important; }
 .event-pulse-status { background: rgba(21, 27, 30, .86); color: #b7c1bd; font-size: .62rem; margin: 0; padding: 4px 7px; }
+.what-is-this { background: #1c2427; border-left: 3px solid #2fa9a0; grid-column: 1 / -1; padding: 18px 22px; }
+.what-is-this h2 { font-size: .95rem; margin: 0 0 8px; }
+.what-is-this p { color: #cdd6d2; font-size: .82rem; line-height: 1.6; margin: 6px 0; max-width: 78ch; }
+.plain-explainer { background: #1c2427; border-left: 3px solid #2fa9a0; color: #cdd6d2; font-size: .84rem; line-height: 1.6; margin: 14px 0; max-width: 82ch; padding: 12px 16px; }
+.reading-guide { border: 1px solid #53605e; color: #b7c1bd; font-size: .78rem; margin: 10px 0 18px; max-width: 82ch; padding: 9px 13px; }
+.reading-guide summary { cursor: pointer; font-weight: 600; }
+.reading-guide p, .reading-guide ul { line-height: 1.6; margin: 8px 0 2px; }
+.reading-guide li { margin: 4px 0 4px 16px; }
+.ablation-verdict { border-bottom: 1px solid #53605e; color: #e8ece8; font-size: .8rem; line-height: 1.55; margin: 8px 0 10px; padding-bottom: 10px; }
+.verdict-chip { border-radius: 3px; display: inline-block; font-size: .62rem; letter-spacing: .04em; margin-left: 6px; padding: 1px 6px; text-transform: uppercase; }
+.verdict-worse { background: rgba(224, 104, 92, .18); color: #e0685c; }
+.verdict-better { background: rgba(47, 169, 160, .18); color: #2fa9a0; }
+.verdict-little-change, .verdict-no-data { background: rgba(183, 193, 189, .14); color: #b7c1bd; }
+.sensor-wedge { fill: rgba(47, 169, 160, .16); stroke: #2fa9a0; stroke-width: .6; }
+.lidar-ring { fill: none; stroke: #e7a84b; stroke-width: 1.2; }
 .camera-controls { display: flex; gap: 8px; left: 10px; position: absolute; top: 10px; }
 .camera-controls button { background: rgba(21, 27, 30, .86); border: 1px solid #53605e; color: #e8ece8; font-size: .66rem; min-height: 30px; padding: 5px 9px; }
 .camera-controls button[aria-pressed='true'] { background: #2fa9a0; border-color: #2fa9a0; color: #151b1e; }
