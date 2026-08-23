@@ -10,7 +10,10 @@ from fastapi import FastAPI
 from fastapi.responses import JSONResponse
 
 from .jobs import JobManager, JobServiceError
-from .models import ConfigSummaryDTO, JobDTO, ReplayDTO, ResultsDTO, RunRequest
+from .models import ConfigSummaryDTO, ErrorDTO, JobDTO, ReplayDTO, ResultsDTO, RunRequest
+
+_NOT_FOUND = {404: {"model": ErrorDTO}}
+_NOT_FOUND_OR_NOT_READY = {404: {"model": ErrorDTO}, 409: {"model": ErrorDTO}}
 
 
 def create_app(manager: JobManager | None = None) -> FastAPI:
@@ -38,19 +41,19 @@ def create_app(manager: JobManager | None = None) -> FastAPI:
     def start(request: RunRequest) -> JobDTO:
         return job_manager.start(request)
 
-    @app.get("/api/runs/{job_id}", response_model=JobDTO)
+    @app.get("/api/runs/{job_id}", response_model=JobDTO, responses=_NOT_FOUND)
     def get(job_id: str) -> JobDTO:
         return job_manager.get(job_id)
 
-    @app.get("/api/runs/{job_id}/results", response_model=ResultsDTO)
+    @app.get("/api/runs/{job_id}/results", response_model=ResultsDTO, responses=_NOT_FOUND_OR_NOT_READY)
     def results(job_id: str) -> ResultsDTO:
         return job_manager.results(job_id)
 
-    @app.get("/api/runs/{job_id}/replay", response_model=ReplayDTO)
+    @app.get("/api/runs/{job_id}/replay", response_model=ReplayDTO, responses=_NOT_FOUND_OR_NOT_READY)
     def replay(job_id: str) -> ReplayDTO:
         return job_manager.replay(job_id)
 
-    @app.delete("/api/runs/{job_id}", response_model=JobDTO, status_code=202)
+    @app.delete("/api/runs/{job_id}", response_model=JobDTO, status_code=202, responses=_NOT_FOUND_OR_NOT_READY)
     def cancel(job_id: str) -> JobDTO:
         return job_manager.cancel(job_id)
 

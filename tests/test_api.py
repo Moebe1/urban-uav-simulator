@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import os
+import subprocess
 import time
 from pathlib import Path
 from typing import Callable, Iterator
@@ -83,3 +85,38 @@ def test_configs_expose_named_summaries_without_paths(client: TestClient) -> Non
     assert response.status_code == 200
     assert {item["name"] for item in response.json()} == {"prototype", "mid_tier", "deployment"}
     assert all("path" not in item for item in response.json())
+
+
+def test_openapi_declares_stable_job_errors(client: TestClient) -> None:
+    """Catches runtime job errors being omitted from the generated API contract."""
+
+    paths = client.get("/openapi.json").json()["paths"]
+    expected = {
+        ("/api/runs/{job_id}", "get"): {"404"},
+        ("/api/runs/{job_id}/results", "get"): {"404", "409"},
+        ("/api/runs/{job_id}/replay", "get"): {"404", "409"},
+        ("/api/runs/{job_id}", "delete"): {"404", "409"},
+    }
+
+    for (path, method), status_codes in expected.items():
+        responses = paths[path][method]["responses"]
+        for status_code in status_codes:
+            assert responses[status_code]["content"]["application/json"]["schema"] == {
+                "$ref": "#/components/schemas/ErrorDTO"
+            }
+
+
+def test_uv_run_imports_server_from_repository_root() -> None:
+    """Catches a runnable project environment that cannot import the API package."""
+
+    result = subprocess.run(
+        ["uv", "run", "python", "-c", "import server.app; print('server import ok')"],
+        cwd=Path(__file__).parents[1],
+        env={**os.environ, "UV_CACHE_DIR": "/private/tmp/uavsim-uv-cache"},
+        capture_output=True,
+        check=False,
+        text=True,
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.strip() == "server import ok"

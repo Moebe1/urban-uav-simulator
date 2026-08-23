@@ -715,7 +715,7 @@ Keep job state behind a lock, expose monotonic progress, use a cancellation even
 
 Run: `python -m pytest tests/test_api.py tests/test_jobs.py -q`
 
-Run: `python -m uvicorn server.app:app --host 127.0.0.1 --port 8000`
+Run: `uv run python -m uvicorn server.app:app --host 127.0.0.1 --port 8000`
 
 Expected: `/docs` lists the bounded API and a tiny job reaches completed.
 
