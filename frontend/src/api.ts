@@ -116,6 +116,13 @@ export interface Replay {
   observations: Array<{ timestamp: number; sensor_id: string; modality: Modality; measurement: number[]; covariance: number[][]; confidence: number; is_clutter: boolean }>
   estimates: Array<{ timestamp: number; state: [number, number, number, number, number, number]; covariance: number[][]; confirmed: boolean; update_sensor_id: string | null; innovation_distance: number | null; association_accepted: boolean }>
   associations: Array<{ input_index: number; timestamp: number; sensor_id: string; modality: Modality; accepted: boolean; innovation_distance: number | null; reason: string; is_clutter: boolean }>
+  run_metrics: {
+    detection_time_s: number | null
+    position_rmse_m: number | null
+    track_availability: number
+    accepted_false_alarms_per_min: number
+    false_track: boolean
+  }
 }
 
 export class ApiError extends Error {

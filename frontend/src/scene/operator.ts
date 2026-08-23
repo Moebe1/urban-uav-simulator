@@ -51,6 +51,27 @@ export function positionErrorM(truth: [number, number, number] | null, estimate:
   return Math.hypot(truth[0] - estimate[0], truth[1] - estimate[1], truth[2] - estimate[2])
 }
 
+/** World-frame trail up to `time`: past samples plus the interpolated current point. */
+export function trailPositions(
+  samples: ReadonlyArray<{ timestamp: number; state: ReadonlyArray<number> }>,
+  time: number,
+): Array<[number, number, number]> {
+  const positions: Array<[number, number, number]> = []
+  let index = -1
+  for (let next = 0; next < samples.length && samples[next].timestamp <= time; next += 1) {
+    positions.push([samples[next].state[0], samples[next].state[1], samples[next].state[2]])
+    index = next
+  }
+  if (index === -1) return positions
+  const before = samples[index]
+  const after = samples[index + 1]
+  if (after && after.timestamp > before.timestamp && time > before.timestamp) {
+    const ratio = (time - before.timestamp) / (after.timestamp - before.timestamp)
+    positions.push([0, 1, 2].map((axis) => before.state[axis] + (after.state[axis] - before.state[axis]) * ratio) as [number, number, number])
+  }
+  return positions
+}
+
 export function formatEnu(position: [number, number, number]): string {
   return `E ${position[0].toFixed(1)} · N ${position[1].toFixed(1)} · alt ${position[2].toFixed(1)} m`
 }

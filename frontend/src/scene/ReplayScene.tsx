@@ -1,5 +1,5 @@
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { Component, type ErrorInfo, type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
+import { Component, type ErrorInfo, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
 import type { Replay } from '../api'
 import { CameraModeControls } from './CameraModeControls'
@@ -17,6 +17,7 @@ export function ReplayScene({ replay, frame }: { replay: Replay; frame: ReplayFr
   const [mode, setMode] = useState<RendererMode>(selectInitialMode)
   const [selection, setSelection] = useState<string | null>(null)
   const [follow, setFollow] = useState(false)
+  const [showCoverage, setShowCoverage] = useState(false)
   const [resetSignal, setResetSignal] = useState(0)
   const advance = useCallback((failedMode: RendererMode) => {
     setMode((current) => {
@@ -31,11 +32,11 @@ export function ReplayScene({ replay, frame }: { replay: Replay; frame: ReplayFr
   const followTarget = follow && target ? toScenePosition(target, replay.world_size_m) : null
   return <section className="replay-scene" aria-label={`Three-dimensional replay using ${label}`}>
     <RendererBoundary resetKey={mode} onFailure={() => advance(mode)}>
-      <SceneCanvas key={mode} mode={mode} replay={replay} frame={frame} onRendererFailure={() => advance(mode)} onSelect={setSelection} followTarget={followTarget} resetSignal={resetSignal} />
+      <SceneCanvas key={mode} mode={mode} replay={replay} frame={frame} onRendererFailure={() => advance(mode)} onSelect={setSelection} followTarget={followTarget} resetSignal={resetSignal} showCoverage={showCoverage} />
     </RendererBoundary>
     <div className="scene-scan" style={{ left: `${(frame.time / Math.max(replay.duration_s, 1e-6)) * 100}%` }} aria-hidden="true" />
     <div className="scene-status mono">Renderer: {label}</div>
-    <CameraModeControls follow={follow} onToggleFollow={() => setFollow((current) => !current)} onReset={() => { setFollow(false); setResetSignal((current) => current + 1) }} />
+    <CameraModeControls follow={follow} onToggleFollow={() => setFollow((current) => !current)} onReset={() => { setFollow(false); setResetSignal((current) => current + 1) }} showCoverage={showCoverage} onToggleCoverage={() => setShowCoverage((current) => !current)} />
     {selection && <p className="selection-tooltip" role="status">Selected: {selection}</p>}
     {mode === 'webgpu' && <TypeGpuEventPulse frame={frame} />}
     <SceneLegend />
@@ -43,7 +44,7 @@ export function ReplayScene({ replay, frame }: { replay: Replay; frame: ReplayFr
   </section>
 }
 
-function SceneCanvas({ mode, replay, frame, onRendererFailure, onSelect, followTarget, resetSignal }: {
+function SceneCanvas({ mode, replay, frame, onRendererFailure, onSelect, followTarget, resetSignal, showCoverage }: {
   mode: Exclude<RendererMode, 'summary'>
   replay: Replay
   frame: ReplayFrame
@@ -51,6 +52,7 @@ function SceneCanvas({ mode, replay, frame, onRendererFailure, onSelect, followT
   onSelect: (selection: string) => void
   followTarget: ScenePosition | null
   resetSignal: number
+  showCoverage: boolean
 }) {
   const canvas = useRef<HTMLCanvasElement | null>(null)
   return <Canvas
@@ -73,10 +75,11 @@ function SceneCanvas({ mode, replay, frame, onRendererFailure, onSelect, followT
     <directionalLight position={[80, 170, 100]} intensity={1.6} castShadow />
     <OrbitCamera followTarget={followTarget} resetSignal={resetSignal} />
     <UrbanBlock replay={replay} />
-    <SensorNodes replay={replay} />
-    <Trajectory replay={replay} kind="truth" />
-    <Trajectory replay={replay} kind="estimate" />
+    <SensorNodes replay={replay} showCoverage={showCoverage} />
+    <Trajectory replay={replay} kind="truth" time={frame.time} />
+    <Trajectory replay={replay} kind="estimate" time={frame.time} />
     <CurrentMarkers replay={replay} frame={frame} onSelect={onSelect} />
+    <ErrorLink replay={replay} frame={frame} />
     <ObservationRay replay={replay} frame={frame} />
     <UncertaintyEllipsoid covariance={frame.estimateCovariance} position={frame.estimatePosition ? toScenePosition(frame.estimatePosition, replay.world_size_m) : null} />
     <Compass worldSize={replay.world_size_m} />
@@ -88,8 +91,41 @@ function CurrentMarkers({ replay, frame, onSelect }: { replay: Replay; frame: Re
   const estimate = frame.estimatePosition ? toScenePosition(frame.estimatePosition, replay.world_size_m) : null
   return <group>
     {truth && <mesh position={truth} onPointerOver={() => onSelect('Truth trajectory - evaluation only')}><sphereGeometry args={[1.8, 18, 14]} /><meshStandardMaterial color="#e7a84b" emissive="#e7a84b" emissiveIntensity={0.35} /></mesh>}
+    {truth && <MarkerLabel text="UAV (truth)" color="#e7a84b" position={[truth[0], truth[1] + 7, truth[2]]} />}
     {estimate && <mesh position={estimate} onPointerOver={() => onSelect(`EKF estimate${frame.confirmed ? ', confirmed' : ''}`)}><octahedronGeometry args={[2.2, 0]} /><meshStandardMaterial color="#2fa9a0" emissive="#2fa9a0" emissiveIntensity={0.45} /></mesh>}
+    {estimate && <MarkerLabel text="Track estimate" color="#2fa9a0" position={[estimate[0], estimate[1] - 7, estimate[2]]} />}
   </group>
+}
+
+// The rose link makes the current truth-to-estimate divergence visible in the scene itself.
+function ErrorLink({ replay, frame }: { replay: Replay; frame: ReplayFrame }) {
+  if (!frame.truthPosition || !frame.estimatePosition) return null
+  const truth = toScenePosition(frame.truthPosition, replay.world_size_m)
+  const estimate = toScenePosition(frame.estimatePosition, replay.world_size_m)
+  return <line>
+    <bufferGeometry><bufferAttribute attach="attributes-position" args={[new Float32Array([...truth, ...estimate]), 3]} /></bufferGeometry>
+    <lineBasicMaterial color="#e0685c" transparent opacity={0.9} />
+  </line>
+}
+
+function MarkerLabel({ text, color, position }: { text: string; color: string; position: [number, number, number] }) {
+  const texture = useMemo(() => {
+    const canvas = document.createElement('canvas')
+    canvas.width = 256
+    canvas.height = 48
+    const context = canvas.getContext('2d')
+    if (context) {
+      context.font = '600 26px "Archivo", sans-serif'
+      context.fillStyle = color
+      context.textAlign = 'center'
+      context.textBaseline = 'middle'
+      context.fillText(text, 128, 24)
+    }
+    return new THREE.CanvasTexture(canvas)
+  }, [color, text])
+  return <sprite position={position} scale={[30, 5.6, 1]}>
+    <spriteMaterial map={texture} transparent depthTest={false} />
+  </sprite>
 }
 
 function ObservationRay({ replay, frame }: { replay: Replay; frame: ReplayFrame }) {

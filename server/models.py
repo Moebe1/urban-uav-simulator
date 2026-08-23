@@ -193,6 +193,14 @@ class AssociationDTO(_StrictModel):
     is_clutter: bool
 
 
+class ReplayRunMetricsDTO(_StrictModel):
+    detection_time_s: float | None
+    position_rmse_m: float | None
+    track_availability: float
+    accepted_false_alarms_per_min: float
+    false_track: bool
+
+
 class ReplayDTO(_StrictModel):
     job_id: str
     run_id: int
@@ -205,6 +213,7 @@ class ReplayDTO(_StrictModel):
     observations: list[ObservationDTO] = Field(max_length=MAX_REPLAY_RECORDS)
     estimates: list[EstimateDTO] = Field(max_length=MAX_REPLAY_RECORDS)
     associations: list[AssociationDTO] = Field(max_length=MAX_REPLAY_RECORDS)
+    run_metrics: ReplayRunMetricsDTO
 
 
 __all__ = [
@@ -224,6 +233,7 @@ __all__ = [
     "ObservationDTO",
     "PairedDeltaDTO",
     "ReplayDTO",
+    "ReplayRunMetricsDTO",
     "ReplaySensorNodeDTO",
     "ResultsDTO",
     "RunRequest",

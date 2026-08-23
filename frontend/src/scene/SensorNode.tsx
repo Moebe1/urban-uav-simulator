@@ -2,16 +2,16 @@ import * as THREE from 'three'
 import type { Replay } from '../api'
 import { toScenePosition, toSceneVector } from './replay'
 
-export function SensorNodes({ replay }: { replay: Replay }) {
-  return <group>{replay.sensor_nodes.map((node) => <SensorNode key={node.sensor_id} node={node} replay={replay} />)}</group>
+export function SensorNodes({ replay, showCoverage = true }: { replay: Replay; showCoverage?: boolean }) {
+  return <group>{replay.sensor_nodes.map((node) => <SensorNode key={node.sensor_id} node={node} replay={replay} showCoverage={showCoverage} />)}</group>
 }
 
-function SensorNode({ node, replay }: { node: Replay['sensor_nodes'][number]; replay: Replay }) {
+function SensorNode({ node, replay, showCoverage }: { node: Replay['sensor_nodes'][number]; replay: Replay; showCoverage: boolean }) {
   const position = toScenePosition(node.position, replay.world_size_m)
   return <group position={position}>
     <mesh position={[0, 2, 0]}><cylinderGeometry args={[0.8, 1.2, 4, 12]} /><meshStandardMaterial color="#d8b98a" /></mesh>
     <mesh position={[0, 4.3, 0]}><sphereGeometry args={[1.1, 16, 12]} /><meshStandardMaterial color="#2fa9a0" emissive="#2fa9a0" emissiveIntensity={0.25} /></mesh>
-    {node.coverage.map((coverage) => <Coverage key={coverage.modality} coverage={coverage} />)}
+    {showCoverage && node.coverage.map((coverage) => <Coverage key={coverage.modality} coverage={coverage} />)}
   </group>
 }
 

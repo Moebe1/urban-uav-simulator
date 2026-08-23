@@ -30,6 +30,7 @@ from .models import (
     ObservationDTO,
     PairedDeltaDTO,
     ReplayDTO,
+    ReplayRunMetricsDTO,
     ReplaySensorNodeDTO,
     ResultsDTO,
     RunRequest,
@@ -378,6 +379,13 @@ def _replay_dto(job_id: str, result: CampaignResult) -> ReplayDTO:
             )
             for item in replay.associations
         ],
+        run_metrics=ReplayRunMetricsDTO(
+            detection_time_s=_finite_or_none(result.replay.metrics.detection_time_s),
+            position_rmse_m=_finite_or_none(result.replay.metrics.position_rmse_m),
+            track_availability=result.replay.metrics.track_availability,
+            accepted_false_alarms_per_min=result.replay.metrics.accepted_false_alarms_per_min,
+            false_track=result.replay.metrics.false_track,
+        ),
     )
 
 

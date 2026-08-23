@@ -146,3 +146,23 @@ def _assert_primitives(value: object) -> None:
             _assert_primitives(item)
     else:
         assert value is None or isinstance(value, (str, int, float, bool))
+
+
+def test_replay_reports_the_replayed_runs_evaluated_metrics(client: TestClient) -> None:
+    """Catches the replay view showing a trajectory with no link to its reported metrics."""
+
+    job_id = client.post("/api/runs", json=_request()).json()["job_id"]
+    _wait_for_terminal_status(client, job_id)
+    payload = client.get(f"/api/runs/{job_id}/replay").json()
+
+    metrics = payload["run_metrics"]
+    assert set(metrics) == {
+        "detection_time_s",
+        "position_rmse_m",
+        "track_availability",
+        "accepted_false_alarms_per_min",
+        "false_track",
+    }
+    assert metrics["detection_time_s"] is None or metrics["detection_time_s"] >= 0.0
+    assert 0.0 <= metrics["track_availability"] <= 1.0
+    assert isinstance(metrics["false_track"], bool)

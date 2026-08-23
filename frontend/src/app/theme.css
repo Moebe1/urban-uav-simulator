@@ -94,6 +94,7 @@ button:disabled { cursor: not-allowed; opacity: .5; }
 .legend-estimate { background: #2fa9a0; }
 .legend-uncertainty { background: transparent; border: 2px solid #2fa9a0; }
 .legend-observation { background: #d8b98a; }
+.legend-error { background: #e0685c; }
 .legend-east { background: #e7a84b; border-radius: 0; clip-path: polygon(0 20%, 100% 50%, 0 80%); }
 .legend-north { background: #2fa9a0; border-radius: 0; clip-path: polygon(20% 100%, 50% 0, 80% 100%); }
 .operator-panel dl { border-top: 1px solid #53605e; display: grid; gap: 8px 20px; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); margin: 0; padding: 11px; }

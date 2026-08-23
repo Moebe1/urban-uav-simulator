@@ -13,6 +13,7 @@ export function OperatorPanel({ replay, frame }: { replay: Replay; frame: Replay
       <div><dt>Truth (evaluation only)</dt><dd className="mono">{frame.truthPosition ? formatEnu(frame.truthPosition) : 'Not sampled'}</dd></div>
       <div><dt>Tracker estimate</dt><dd className="mono">{frame.estimatePosition ? formatEnu(frame.estimatePosition) : 'No track yet'}</dd></div>
       {error !== null && <div><dt>3D error (evaluator view)</dt><dd className="mono">{error.toFixed(1)} m</dd></div>}
+      <div><dt>Run outcome (evaluator)</dt><dd>{describeRunOutcome(replay.run_metrics)}</dd></div>
       <div><dt>Last sensor event</dt><dd>{association
         ? <><span className="mono">{capitalize(association.modality)} on {association.sensor_id} at {association.timestamp.toFixed(1)} s — {association.accepted ? 'Accepted' : 'Rejected'}.</span><br />{describeReason(association.reason, association.modality)}</>
         : 'No observation yet.'}</dd></div>
@@ -28,11 +29,19 @@ export function SceneLegend() {
   return <ul className="scene-legend" aria-label="Scene legend">
     <li><span className="legend-swatch legend-truth" aria-hidden="true" /> Truth path (amber, evaluation only)</li>
     <li><span className="legend-swatch legend-estimate" aria-hidden="true" /> Tracker estimate path (cyan)</li>
+    <li><span className="legend-swatch legend-error" aria-hidden="true" /> Truth-to-estimate error link (rose)</li>
     <li><span className="legend-swatch legend-uncertainty" aria-hidden="true" /> Uncertainty ellipsoid (estimate covariance)</li>
     <li><span className="legend-swatch legend-observation" aria-hidden="true" /> Current bearing observation ray (sand)</li>
     <li><span className="legend-swatch legend-east" aria-hidden="true" /> Compass east arrow</li>
     <li><span className="legend-swatch legend-north" aria-hidden="true" /> Compass north arrow</li>
   </ul>
+}
+
+function describeRunOutcome(metrics: Replay['run_metrics']): string {
+  const falseTrack = metrics.false_track ? 'false track confirmed' : 'no false track'
+  if (metrics.detection_time_s === null) return `Never validly detected within 20 m · ${falseTrack}`
+  const rmse = metrics.position_rmse_m === null ? 'RMSE unavailable' : `RMSE ${metrics.position_rmse_m.toFixed(1)} m`
+  return `Detected at ${metrics.detection_time_s.toFixed(1)} s · ${rmse} · availability ${(metrics.track_availability * 100).toFixed(0)}% · ${falseTrack}`
 }
 
 function capitalize(value: string): string {
