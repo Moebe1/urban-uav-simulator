@@ -180,7 +180,8 @@ def _run_metrics(
     submitted = 0
     results: list[RunMetrics] = []
     futures: dict[Future[RunMetrics], tuple[int, str]] = {}
-    with ProcessPoolExecutor(max_workers=request.workers) as executor:
+    executor = ProcessPoolExecutor(max_workers=request.workers)
+    try:
         while submitted < len(jobs) or futures:
             if cancelled is not None and cancelled():
                 _cancel(futures)
@@ -192,7 +193,7 @@ def _run_metrics(
                 submitted += 1
             if not futures:
                 continue
-            done, _ = wait(futures, return_when=FIRST_COMPLETED)
+            done, _ = wait(futures, timeout=0.1, return_when=FIRST_COMPLETED)
             for future in done:
                 run_id, ablation = futures.pop(future)
                 try:
@@ -203,7 +204,13 @@ def _run_metrics(
                 completed += 1
                 if progress is not None:
                     progress(completed, len(jobs))
-    return results
+    except Exception:
+        _cancel(futures)
+        executor.shutdown(wait=False, cancel_futures=True)
+        raise
+    else:
+        executor.shutdown(wait=True)
+        return results
 
 
 def _run_metric(config: SimulatorConfig, root_seed: int, run_id: int, ablation: str) -> RunMetrics:
@@ -303,7 +310,7 @@ def _paired_summary(pairs: list[tuple[RunMetrics, RunMetrics]], field: str) -> M
         ablated_value = getattr(ablated, field)
         values.append(
             None
-            if baseline_value is None or ablated_value is None
+            if _is_failure(baseline_value) or _is_failure(ablated_value)
             else float(ablated_value) - float(baseline_value)
         )
     return _summary(tuple(values))
@@ -311,13 +318,17 @@ def _paired_summary(pairs: list[tuple[RunMetrics, RunMetrics]], field: str) -> M
 
 def _failure_rate(pairs: list[tuple[RunMetrics, RunMetrics]], field: str) -> float:
     return (
-        sum(getattr(ablated, field) is None for _, ablated in pairs)
-        - sum(getattr(baseline, field) is None for baseline, _ in pairs)
+        sum(_is_failure(getattr(ablated, field)) for _, ablated in pairs)
+        - sum(_is_failure(getattr(baseline, field)) for baseline, _ in pairs)
     ) / len(pairs)
 
 
 def _finite(values: tuple[float | None, ...]) -> tuple[float, ...]:
-    return tuple(float(value) for value in values if value is not None and np.isfinite(value))
+    return tuple(float(value) for value in values if not _is_failure(value))
+
+
+def _is_failure(value: float | None) -> bool:
+    return value is None or not np.isfinite(value)
 
 
 __all__ = [
