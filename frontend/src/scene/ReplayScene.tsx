@@ -6,6 +6,7 @@ import { CameraModeControls } from './CameraModeControls'
 import { OperatorPanel, SceneLegend } from './OperatorPanel'
 import { createThreeRenderer, initializeRenderer, type RendererMode, selectInitialMode, webgl2Available } from './renderer'
 import { type ReplayFrame, type ScenePosition, toScenePosition, toSceneVector } from './replay'
+import { TypeGpuEventPulse } from './typegpu/TypeGpuEventPulse'
 import { ReplaySummary } from './ReplaySummary'
 import { SensorNodes } from './SensorNode'
 import { Trajectory } from './Trajectory'
@@ -36,6 +37,7 @@ export function ReplayScene({ replay, frame }: { replay: Replay; frame: ReplayFr
     <div className="scene-status mono">Renderer: {label}</div>
     <CameraModeControls follow={follow} onToggleFollow={() => setFollow((current) => !current)} onReset={() => { setFollow(false); setResetSignal((current) => current + 1) }} />
     {selection && <p className="selection-tooltip" role="status">Selected: {selection}</p>}
+    {mode === 'webgpu' && <TypeGpuEventPulse frame={frame} />}
     <SceneLegend />
     <OperatorPanel replay={replay} frame={frame} />
   </section>
