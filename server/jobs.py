@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+import sys
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
@@ -38,7 +39,8 @@ from .models import (
     TruthSampleDTO,
 )
 
-_ROOT = Path(__file__).resolve().parents[1]
+# In a PyInstaller bundle the data files live under sys._MEIPASS, not the source tree.
+_ROOT = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parents[1]))
 PRESET_PATHS = {
     "prototype": _ROOT / "configs" / "prototype.yaml",
     "mid_tier": _ROOT / "configs" / "mid_tier.yaml",

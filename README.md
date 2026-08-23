@@ -19,6 +19,12 @@ The local interface includes campaign control, a WebGPU-first 3D replay with Web
 
 Not included: real maps or sensor data, multi-target tracking, classification, detailed acoustic/RF/weather physics, authentication, cloud deployment, ROS 2, or Gazebo. ROS 2/Gazebo adapters are deliberately a later milestone; the stable observation boundary is ready for them.
 
+## Windows one-click download
+
+Non-technical users on Windows do not need Python or Node. Download `UrbanUAVSimulator.exe` from the latest [GitHub release](../../releases), double-click it, and the simulator opens in the default browser (a console window stays open while it runs; close it to stop). Campaign outputs are written to `%USERPROFILE%\UrbanUAVSimulator\outputs`. Windows SmartScreen may warn because the executable is unsigned — choose "More info → Run anyway".
+
+The executable is built by the `Windows executable` GitHub Actions workflow (PyInstaller, on tag pushes `v*` or manual dispatch), which also smoke-tests that the packaged server answers before publishing.
+
 ## Requirements and setup
 
 - Python 3.12
