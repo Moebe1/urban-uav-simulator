@@ -80,8 +80,11 @@ button:disabled { cursor: not-allowed; opacity: .5; }
 .scene-status, .selection-tooltip { background: rgba(21, 27, 30, .86); color: #b7c1bd; font-size: .66rem; margin: 0; padding: 7px 9px; position: absolute; }
 .scene-status { right: 10px; top: 10px; }
 .selection-tooltip { bottom: 10px; left: 10px; }
+.scene-scan { animation: scan-pulse 2.4s ease-in-out infinite; background: #2fa9a0; height: 540px; pointer-events: none; position: absolute; top: 0; width: 1px; }
+.scene-caption { border-top: 1px solid #53605e; color: #b7c1bd; font-size: .68rem; line-height: 1.6; margin: 0; padding: 9px 11px; }
 .scene-failure { align-items: center; color: #b7c1bd; display: flex; height: 540px; justify-content: center; }
 .replay-summary { background: #1c2427; border: 1px solid #53605e; min-height: 360px; padding: 26px; }
+.replay-plan { border: 1px solid #53605e; display: block; margin: 24px 0; max-width: 420px; width: 100%; }
 .replay-summary dl { display: grid; gap: 10px; margin: 24px 0; max-width: 620px; }
 .replay-summary dl div { border-bottom: 1px solid #53605e; display: flex; gap: 16px; justify-content: space-between; padding-bottom: 9px; }
 .replay-summary dt { color: #b7c1bd; font-size: .75rem; }
@@ -95,6 +98,7 @@ button:disabled { cursor: not-allowed; opacity: .5; }
 .replay-controls input[type='range'] { accent-color: #2fa9a0; min-height: 20px; padding: 0; width: 100%; }
 
 @keyframes trace { 0%, 100% { stroke-dashoffset: 18; opacity: .55; } 50% { stroke-dashoffset: 0; opacity: 1; } }
+@keyframes scan-pulse { 0%, 100% { opacity: .2; } 50% { opacity: .6; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; transition-duration: .01ms !important; } }
 @media (max-width: 900px) { .overview { grid-template-columns: minmax(210px, .75fr) minmax(360px, 1.5fr); } .evidence-rail { grid-column: 1 / -1; } .evidence-rail dl { display: grid; gap: 12px; grid-template-columns: repeat(3, 1fr); } }
 @media (max-width: 620px) { .app-shell { padding: 12px; } .topbar { align-items: flex-start; flex-direction: column; gap: 12px; } .overview { grid-template-columns: 1fr; } .scenario-rail, .instrument-panel, .evidence-rail { padding: 18px; } .evidence-rail dl { grid-template-columns: 1fr; } .panel-heading { align-items: flex-start; flex-direction: column; } .urban-block figcaption { gap: 6px; flex-direction: column; } }

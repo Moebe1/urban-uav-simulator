@@ -16,8 +16,21 @@ export async function initializeRenderer<T>(mode: RendererMode, dependencies: {
   }
 }
 
-export function webgl2Available(canvas: HTMLCanvasElement): boolean {
-  return canvas.getContext('webgl2') !== null
+export function selectInitialMode(dependencies: {
+  webgpuAvailable: () => boolean
+  webgl2Available: () => boolean
+} = { webgpuAvailable, webgl2Available }): RendererMode {
+  if (dependencies.webgpuAvailable()) return 'webgpu'
+  return dependencies.webgl2Available() ? 'webgl2' : 'summary'
+}
+
+export function webgpuAvailable(): boolean {
+  return typeof navigator !== 'undefined' && 'gpu' in navigator
+}
+
+// Probes a throwaway canvas: a canvas that already failed to take a WebGPU context cannot be reused.
+export function webgl2Available(): boolean {
+  return document.createElement('canvas').getContext('webgl2') !== null
 }
 
 export async function createThreeRenderer(canvas: HTMLCanvasElement, options: RendererOptions) {

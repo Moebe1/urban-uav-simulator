@@ -26,19 +26,25 @@ export function ReplayControls({ duration, time: controlledTime, onTimeChange }:
     return () => window.clearInterval(interval)
   }, [duration, playing, speed, time])
 
+  // Playing from the end restarts the replay rather than sitting at a stopped duration.
+  const togglePlaying = () => {
+    if (!playing && time >= duration) setTime(0)
+    setPlaying((current) => !current)
+  }
+
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (!['Space', ' ', 'Spacebar'].includes(event.code) && !['Space', ' ', 'Spacebar'].includes(event.key) || isEditingTarget(event.target)) return
+      if (!['Space', ' ', 'Spacebar'].includes(event.code) && !['Space', ' ', 'Spacebar'].includes(event.key) || ownsSpace(event.target)) return
       event.preventDefault()
-      setPlaying((current) => !current)
+      togglePlaying()
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [])
+  })
 
   return <section className="replay-controls" aria-label="Replay controls">
     <div className="replay-control-row">
-      <button type="button" onClick={() => setPlaying((current) => !current)} aria-label={playing ? 'Pause replay' : 'Play replay'}>{playing ? 'Pause' : 'Play'}</button>
+      <button type="button" onClick={togglePlaying} aria-label={playing ? 'Pause replay' : 'Play replay'}>{playing ? 'Pause' : 'Play'}</button>
       <label>Playback speed
         <select aria-label="Playback speed" value={speed} onChange={(event) => setSpeed(Number(event.target.value))}>
           {[0.5, 1, 2, 4].map((value) => <option key={value} value={value}>{value}×</option>)}
@@ -50,7 +56,8 @@ export function ReplayControls({ duration, time: controlledTime, onTimeChange }:
   </section>
 }
 
-function isEditingTarget(target: EventTarget | null): boolean {
+// Elements that already act on Space themselves; the global shortcut must not double up.
+function ownsSpace(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false
-  return target.isContentEditable || ['INPUT', 'SELECT', 'TEXTAREA'].includes(target.tagName)
+  return target.isContentEditable || ['BUTTON', 'INPUT', 'SELECT', 'TEXTAREA'].includes(target.tagName) || target.getAttribute('role') === 'slider'
 }

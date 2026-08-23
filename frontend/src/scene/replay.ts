@@ -30,8 +30,8 @@ export function sampleReplay(replay: Replay, requestedTime: number): ReplayFrame
 
   return {
     time,
-    truthPosition: truth?.state.slice(0, 3) as ScenePosition | null,
-    estimatePosition: estimate?.state.slice(0, 3) as ScenePosition | null,
+    truthPosition: (truth?.state.slice(0, 3) as ScenePosition | undefined) ?? null,
+    estimatePosition: (estimate?.state.slice(0, 3) as ScenePosition | undefined) ?? null,
     estimateCovariance: interpolateMatrix(replay.estimates, time),
     confirmed: estimate?.confirmed ?? null,
     observation,
@@ -54,7 +54,8 @@ export function transformCovariance(covariance: number[][]): number[][] {
 
 function interpolateState<T extends TimedState>(samples: T[], time: number): T | null {
   const index = lastIndexAtOrBefore(samples, time)
-  if (index === -1) return samples[0] ?? null
+  // Before the first sample there is no state yet; never present a future sample as current.
+  if (index === -1) return null
   const before = samples[index]
   const after = samples[index + 1]
   if (!after || after.timestamp === before.timestamp) return before
@@ -64,7 +65,7 @@ function interpolateState<T extends TimedState>(samples: T[], time: number): T |
 
 function interpolateMatrix(samples: Replay['estimates'], time: number): number[][] | null {
   const index = lastIndexAtOrBefore(samples, time)
-  if (index === -1) return samples[0]?.covariance ?? null
+  if (index === -1) return null
   const before = samples[index]
   const after = samples[index + 1]
   if (!after || after.timestamp === before.timestamp) return before.covariance

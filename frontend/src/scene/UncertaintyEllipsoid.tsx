@@ -22,15 +22,16 @@ function ellipsoidTransform(covariance: number[][]) {
   }
 }
 
-function eigenDecomposition(input: number[][]) {
+export function eigenDecomposition(input: number[][]) {
   const matrix = input.map((row) => [...row])
   const vectors = [[1, 0, 0], [0, 1, 0], [0, 0, 1]]
   for (let iteration = 0; iteration < 18; iteration += 1) {
     const [row, column] = largestOffDiagonal(matrix)
     if (Math.abs(matrix[row][column]) < 1e-8) break
     const angle = Math.atan2(2 * matrix[row][column], matrix[column][column] - matrix[row][row]) / 2
+    // The covariance takes the two-sided similarity Jᵀ M J; the eigenvector basis only accumulates V J.
     rotate(matrix, row, column, angle)
-    rotate(vectors, row, column, angle)
+    rotateColumns(vectors, row, column, angle)
   }
   const order = [0, 1, 2].sort((left, right) => matrix[right][right] - matrix[left][left])
   return { values: order.map((index) => matrix[index][index]), vectors: order.map((index) => vectors.map((row) => row[index])) }
@@ -44,7 +45,7 @@ function largestOffDiagonal(matrix: number[][]): [number, number] {
   return largest
 }
 
-function rotate(matrix: number[][], row: number, column: number, angle: number) {
+function rotateColumns(matrix: number[][], row: number, column: number, angle: number) {
   const cosine = Math.cos(angle)
   const sine = Math.sin(angle)
   for (let index = 0; index < 3; index += 1) {
@@ -53,6 +54,12 @@ function rotate(matrix: number[][], row: number, column: number, angle: number) 
     matrix[index][row] = cosine * left - sine * right
     matrix[index][column] = sine * left + cosine * right
   }
+}
+
+function rotate(matrix: number[][], row: number, column: number, angle: number) {
+  const cosine = Math.cos(angle)
+  const sine = Math.sin(angle)
+  rotateColumns(matrix, row, column, angle)
   for (let index = 0; index < 3; index += 1) {
     const top = matrix[row][index]
     const bottom = matrix[column][index]

@@ -2,54 +2,51 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { Component, type ErrorInfo, type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
 import type { Replay } from '../api'
-import { createThreeRenderer, initializeRenderer, type RendererMode, webgl2Available } from './renderer'
+import { createThreeRenderer, initializeRenderer, type RendererMode, selectInitialMode, webgl2Available } from './renderer'
 import { type ReplayFrame, toScenePosition, toSceneVector } from './replay'
+import { ReplaySummary } from './ReplaySummary'
 import { SensorNodes } from './SensorNode'
 import { Trajectory } from './Trajectory'
 import { UncertaintyEllipsoid } from './UncertaintyEllipsoid'
 import { UrbanBlock } from './UrbanBlock'
 
 export function ReplayScene({ replay, frame }: { replay: Replay; frame: ReplayFrame }) {
-  const [mode, setMode] = useState<RendererMode>('webgpu')
+  const [mode, setMode] = useState<RendererMode>(selectInitialMode)
   const [selection, setSelection] = useState<string | null>(null)
-  const advance = useCallback((failedMode: RendererMode, canvas: HTMLCanvasElement | null) => {
+  const advance = useCallback((failedMode: RendererMode) => {
     setMode((current) => {
       if (current !== failedMode) return current
-      return failedMode === 'webgpu' && canvas && webgl2Available(canvas) ? 'webgl2' : 'summary'
+      return failedMode === 'webgpu' && webgl2Available() ? 'webgl2' : 'summary'
     })
   }, [])
 
   if (mode === 'summary') return <ReplaySummary replay={replay} frame={frame} />
-  return <div className="replay-scene" aria-label={`Three-dimensional replay using ${mode === 'webgpu' ? 'WebGPU' : 'WebGL 2'}`}>
-    <RendererBoundary resetKey={mode} onFailure={(canvas) => advance(mode, canvas)}>
-      <SceneCanvas key={mode} mode={mode} replay={replay} frame={frame} onRendererFailure={(canvas) => advance(mode, canvas)} onSelect={setSelection} />
+  const label = mode === 'webgpu' ? 'WebGPU' : 'WebGL 2'
+  return <section className="replay-scene" aria-label={`Three-dimensional replay using ${label}`}>
+    <RendererBoundary resetKey={mode} onFailure={() => advance(mode)}>
+      <SceneCanvas key={mode} mode={mode} replay={replay} frame={frame} onRendererFailure={() => advance(mode)} onSelect={setSelection} />
     </RendererBoundary>
-    <div className="scene-status mono">Renderer: {mode === 'webgpu' ? 'WebGPU' : 'WebGL 2'}</div>
+    <div className="scene-scan" style={{ left: `${(frame.time / Math.max(replay.duration_s, 1e-6)) * 100}%` }} aria-hidden="true" />
+    <div className="scene-status mono">Renderer: {label}</div>
     {selection && <p className="selection-tooltip" role="status">Selected: {selection}</p>}
-  </div>
+    <SceneCaption replay={replay} frame={frame} />
+  </section>
 }
 
-export function ReplaySummary({ replay, frame }: { replay: Replay; frame: ReplayFrame }) {
+function SceneCaption({ replay, frame }: { replay: Replay; frame: ReplayFrame }) {
   const truth = frame.truthPosition?.map((value) => value.toFixed(1)).join(', ') ?? 'not sampled'
-  const estimate = frame.estimatePosition?.map((value) => value.toFixed(1)).join(', ') ?? 'not available'
-  return <section className="replay-summary" aria-label="Two-dimensional replay summary">
-    <p className="eyebrow">Rendering fallback</p>
-    <h2>Replay summary</h2>
-    <dl>
-      <div><dt>Time</dt><dd className="mono">{frame.time.toFixed(1)} s / {replay.duration_s.toFixed(1)} s</dd></div>
-      <div><dt>Truth, evaluation only</dt><dd className="mono">{truth} ENU m</dd></div>
-      <div><dt>Estimate</dt><dd className="mono">{estimate} ENU m</dd></div>
-      <div><dt>Last association</dt><dd>{frame.association ? `${frame.association.modality}: ${frame.association.reason}` : 'No observation yet'}</dd></div>
-    </dl>
-    <p>The 3D canvas is unavailable. Timeline controls and analytical views remain available.</p>
-  </section>
+  const estimate = frame.estimatePosition?.map((value) => value.toFixed(1)).join(', ') ?? 'no track yet'
+  const association = frame.association ? `${frame.association.modality}: ${frame.association.reason}` : 'no observation yet'
+  return <p className="scene-caption mono">
+    {frame.time.toFixed(1)} s / {replay.duration_s.toFixed(1)} s · truth {truth} ENU m · estimate {estimate} ENU m · last association {association}
+  </p>
 }
 
 function SceneCanvas({ mode, replay, frame, onRendererFailure, onSelect }: {
   mode: Exclude<RendererMode, 'summary'>
   replay: Replay
   frame: ReplayFrame
-  onRendererFailure: (canvas: HTMLCanvasElement | null) => void
+  onRendererFailure: () => void
   onSelect: (selection: string) => void
 }) {
   const canvas = useRef<HTMLCanvasElement | null>(null)
@@ -61,10 +58,10 @@ function SceneCanvas({ mode, replay, frame, onRendererFailure, onSelect }: {
       canvas.current = defaults.canvas as HTMLCanvasElement
       const result = await initializeRenderer(mode, {
         create: (options) => createThreeRenderer(canvas.current!, options),
-        webgl2Available: () => webgl2Available(canvas.current!),
+        webgl2Available,
       })
       if (result.renderer) return result.renderer as never
-      onRendererFailure(canvas.current)
+      onRendererFailure()
       throw new Error('Replay renderer initialization failed')
     }}
   >
@@ -144,7 +141,7 @@ function OrbitCamera() {
   return null
 }
 
-class RendererBoundary extends Component<{ children: ReactNode; resetKey: string; onFailure: (canvas: HTMLCanvasElement | null) => void }, { failed: boolean; resetKey: string }> {
+class RendererBoundary extends Component<{ children: ReactNode; resetKey: string; onFailure: () => void }, { failed: boolean; resetKey: string }> {
   state = { failed: false, resetKey: this.props.resetKey }
 
   static getDerivedStateFromError() { return { failed: true } }
@@ -153,7 +150,7 @@ class RendererBoundary extends Component<{ children: ReactNode; resetKey: string
     return props.resetKey === state.resetKey ? null : { failed: false, resetKey: props.resetKey }
   }
 
-  componentDidCatch(_error: Error, _info: ErrorInfo) { this.props.onFailure(null) }
+  componentDidCatch(_error: Error, _info: ErrorInfo) { this.props.onFailure() }
 
   render() { return this.state.failed ? <div className="scene-failure">Changing renderer…</div> : this.props.children }
 }

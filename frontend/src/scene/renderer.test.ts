@@ -1,5 +1,33 @@
 import { describe, expect, it, vi } from 'vitest'
-import { initializeRenderer } from './renderer'
+import { initializeRenderer, selectInitialMode } from './renderer'
+
+describe('selectInitialMode', () => {
+  it('starts in WebGPU only when WebGPU is explicitly available', () => {
+    expect(selectInitialMode({ webgpuAvailable: () => true, webgl2Available: () => false })).toBe('webgpu')
+  })
+
+  it('starts in WebGL2 when WebGPU is absent but a real WebGL2 context exists', () => {
+    expect(selectInitialMode({ webgpuAvailable: () => false, webgl2Available: () => true })).toBe('webgl2')
+  })
+
+  it('starts in summary when neither backend is available', () => {
+    expect(selectInitialMode({ webgpuAvailable: () => false, webgl2Available: () => false })).toBe('summary')
+  })
+
+  it('degrades webgpu to webgl2 and then to summary as each renderer fails', async () => {
+    const webgl2Available = vi.fn().mockReturnValue(true)
+    const create = vi.fn().mockRejectedValue(new Error('device lost'))
+
+    const initial = selectInitialMode({ webgpuAvailable: () => true, webgl2Available })
+    expect(initial).toBe('webgpu')
+
+    const afterGpu = await initializeRenderer(initial, { create, webgl2Available })
+    expect(afterGpu).toEqual({ mode: 'webgl2', renderer: null })
+
+    const afterWebgl = await initializeRenderer(afterGpu.mode, { create, webgl2Available })
+    expect(afterWebgl).toEqual({ mode: 'summary', renderer: null })
+  })
+})
 
 describe('initializeRenderer', () => {
   it('keeps WebGPU when the GPU renderer initializes', async () => {

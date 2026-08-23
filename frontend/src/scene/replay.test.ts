@@ -38,4 +38,14 @@ describe('sampleReplay', () => {
     expect(sampleReplay(replay, 50).truthPosition).toEqual([10, 0, 20])
     expect(sampleReplay(replay, -2).estimatePosition).toEqual([0, 0, 20])
   })
+
+  it('reports no estimate before the tracker produces its first one', () => {
+    const late: Replay = { ...replay, estimates: replay.estimates.map((estimate) => ({ ...estimate, timestamp: estimate.timestamp + 3 })) }
+    const frame = sampleReplay(late, 1)
+
+    expect(frame.estimatePosition).toBeNull()
+    expect(frame.estimateCovariance).toBeNull()
+    expect(frame.confirmed).toBeNull()
+    expect(frame.truthPosition).toEqual([10, 0, 20])
+  })
 })
