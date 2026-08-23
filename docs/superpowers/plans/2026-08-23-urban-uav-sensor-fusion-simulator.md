@@ -27,7 +27,7 @@
 
 These are synthetic starting hypotheses, not measured or vendor-backed performance:
 
-- Scenario duration: 60 seconds; fixed truth and fusion step: 0.2 seconds.
+- Scenario duration: 60 seconds; fixed truth and fusion step: 0.1 seconds so the 10 Hz sensor presets are represented without interpolation.
 - World bounds: `[0, 200]` metres east, `[0, 200]` metres north, and `[0, 120]` metres up.
 - Sensor nodes: `(10, 10, 8)`, `(190, 10, 8)`, `(190, 190, 8)`, and `(10, 190, 8)` metres; the first node also carries LiDAR.
 - Buildings `(x_min, x_max, y_min, y_max, height)` in metres: `(25,55,25,60,22)`, `(75,105,18,48,35)`, `(130,175,25,55,18)`, `(20,60,90,135,28)`, `(82,118,78,122,45)`, `(145,182,88,130,32)`, `(35,72,155,188,20)`, and `(120,160,150,185,38)`.
