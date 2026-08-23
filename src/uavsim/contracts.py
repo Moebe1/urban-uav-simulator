@@ -79,7 +79,7 @@ def _sensor_id(value: str, field_name: str = "sensor_id") -> str:
     return value
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True, slots=True, eq=False)
 class TruthSample:
     """One private ground-truth state sample in ENU coordinates."""
 
@@ -92,8 +92,17 @@ class TruthSample:
         object.__setattr__(self, "state", _readonly_array(self.state, (6,), "state"))
         object.__setattr__(self, "uav_id", _sensor_id(self.uav_id, "uav_id"))
 
+    def __eq__(self, other: object) -> bool:
+        if not isinstance(other, TruthSample):
+            return NotImplemented
+        return (
+            self.timestamp == other.timestamp
+            and self.uav_id == other.uav_id
+            and np.array_equal(self.state, other.state)
+        )
 
-@dataclass(frozen=True, slots=True)
+
+@dataclass(frozen=True, slots=True, eq=False)
 class FusionObservation:
     """Observation envelope safe to pass across the fusion boundary."""
 
@@ -120,8 +129,20 @@ class FusionObservation:
         if self.confidence > 1.0:
             raise ValueError("confidence must be in [0, 1]")
 
+    def __eq__(self, other: object) -> bool:
+        if not isinstance(other, FusionObservation):
+            return NotImplemented
+        return (
+            self.timestamp == other.timestamp
+            and self.sensor_id == other.sensor_id
+            and self.modality is other.modality
+            and self.confidence == other.confidence
+            and np.array_equal(self.measurement, other.measurement)
+            and np.array_equal(self.covariance, other.covariance)
+        )
 
-@dataclass(frozen=True, slots=True)
+
+@dataclass(frozen=True, slots=True, eq=False)
 class Observation:
     """Evaluator observation envelope, including clutter metadata."""
 
@@ -164,8 +185,21 @@ class Observation:
             confidence=self.confidence,
         )
 
+    def __eq__(self, other: object) -> bool:
+        if not isinstance(other, Observation):
+            return NotImplemented
+        return (
+            self.timestamp == other.timestamp
+            and self.sensor_id == other.sensor_id
+            and self.modality is other.modality
+            and self.confidence == other.confidence
+            and self.is_clutter == other.is_clutter
+            and np.array_equal(self.measurement, other.measurement)
+            and np.array_equal(self.covariance, other.covariance)
+        )
 
-@dataclass(frozen=True, slots=True)
+
+@dataclass(frozen=True, slots=True, eq=False)
 class TrackEstimate:
     """Tracker output aligned to one observation timestamp."""
 
@@ -196,8 +230,21 @@ class TrackEstimate:
             raise ValueError("association_accepted must be a boolean")
         object.__setattr__(self, "association_accepted", bool(self.association_accepted))
 
+    def __eq__(self, other: object) -> bool:
+        if not isinstance(other, TrackEstimate):
+            return NotImplemented
+        return (
+            self.timestamp == other.timestamp
+            and self.confirmed == other.confirmed
+            and self.update_sensor_id == other.update_sensor_id
+            and self.innovation_distance == other.innovation_distance
+            and self.association_accepted == other.association_accepted
+            and np.array_equal(self.state, other.state)
+            and np.array_equal(self.covariance, other.covariance)
+        )
 
-@dataclass(frozen=True, slots=True)
+
+@dataclass(frozen=True, slots=True, eq=False)
 class SensorNode:
     """Fixed sensor-node placement with optional modality configurations."""
 
@@ -210,3 +257,14 @@ class SensorNode:
     def __post_init__(self) -> None:
         object.__setattr__(self, "sensor_id", _sensor_id(self.sensor_id))
         object.__setattr__(self, "position", _readonly_array(self.position, (3,), "position"))
+
+    def __eq__(self, other: object) -> bool:
+        if not isinstance(other, SensorNode):
+            return NotImplemented
+        return (
+            self.sensor_id == other.sensor_id
+            and self.camera == other.camera
+            and self.acoustic == other.acoustic
+            and self.lidar == other.lidar
+            and np.array_equal(self.position, other.position)
+        )

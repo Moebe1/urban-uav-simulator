@@ -157,6 +157,10 @@ class ScenarioConfig:
             raise ValueError("duration_s must be positive")
         if self.time_step_s <= 0.0:
             raise ValueError("time_step_s must be positive")
+        if self.duration_s != 60.0:
+            raise ValueError("duration_s must be exactly 60.0 seconds")
+        if self.time_step_s != 0.1:
+            raise ValueError("time_step_s must be exactly 0.1 seconds")
         if self.max_speed_mps < self.min_speed_mps:
             raise ValueError("max_speed_mps must be at least min_speed_mps")
         if self.max_altitude_m < self.min_altitude_m:

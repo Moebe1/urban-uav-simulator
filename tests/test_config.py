@@ -63,3 +63,22 @@ def test_load_config_rejects_invalid_numeric_ranges(tmp_path: Path) -> None:
 
     with pytest.raises(ValueError, match="time_step_s"):
         load_config(invalid)
+
+
+@pytest.mark.parametrize(
+    ("field_name", "value", "message"),
+    [
+        ("duration_s", 59.0, "duration_s must be exactly 60.0 seconds"),
+        ("time_step_s", 0.2, "time_step_s must be exactly 0.1 seconds"),
+    ],
+)
+def test_load_config_rejects_non_milestone_duration_or_step(
+    tmp_path: Path, field_name: str, value: float, message: str
+) -> None:
+    invalid = tmp_path / f"invalid-{field_name}.yaml"
+    document = yaml.safe_load((CONFIG_DIR / "prototype.yaml").read_text(encoding="utf-8"))
+    document["scenario"][field_name] = value
+    invalid.write_text(yaml.safe_dump(document), encoding="utf-8")
+
+    with pytest.raises(ValueError, match=message):
+        load_config(invalid)
