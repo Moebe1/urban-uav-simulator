@@ -475,14 +475,20 @@ git commit -m "feat: track UAV observations with gated EKF"
 
 **Interfaces:**
 - Consumes: evaluator observations with clutter labels, truth samples, and estimates.
-- Produces: `RunMetrics`, `ReplayData`, and `evaluate_run(truth: tuple[TruthSample, ...], estimates: tuple[TrackEstimate, ...], associations: tuple[EvaluatedAssociation, ...], time_step_s: float) -> RunMetrics`.
-- Produces: `run_simulation(config, root_seed, run_id, ablation, keep_replay=False) -> RunResult`.
+- Produces: `EvaluatedAssociation(input_index: int, timestamp: float, sensor_id: str, modality: Modality, accepted: bool, innovation_distance: float | None, reason: str, is_clutter: bool)` by joining each `Tracker.last_associations` item to the exact evaluator observation batch item with the same input index.
+- Produces: `RunMetrics(run_id: int, ablation: str, detection_time_s: float | None, position_rmse_m: float | None, track_availability: float, accepted_false_alarms_per_min: float, false_track: bool)`.
+- Produces: `ReplayData(truth: tuple[TruthSample, ...], observations: tuple[Observation, ...], estimates: tuple[TrackEstimate, ...], associations: tuple[EvaluatedAssociation, ...])`, with every collection capped or uniformly downsampled to at most 2,000 records.
+- Produces: `RunResult(metrics: RunMetrics, replay: ReplayData | None)`.
+- Produces: `evaluate_run(truth: tuple[TruthSample, ...], estimates: tuple[TrackEstimate, ...], associations: tuple[EvaluatedAssociation, ...], time_step_s: float, valid_detection_error_m: float, duration_s: float, run_id: int, ablation: str) -> RunMetrics`.
+- Produces: `run_simulation(config: SimulatorConfig, root_seed: int, run_id: int, ablation: str, keep_replay: bool = False) -> RunResult`.
 
-- [ ] **Step 1: Write failing metric-definition tests**
+Metric policy: a tracker-returned estimate is non-stale; coast-expired timestamps return no estimate. RMSE uses confirmed estimates aligned to truth by the fixed timestamp grid. Track availability is the fraction of truth timestamps from first valid detection through scenario end with a confirmed returned estimate; it is zero when no valid detection occurs. Accepted false alarms are joined by input index after fusion. False track is true when any track confirms but no confirmed estimate ever falls within `valid_detection_error_m` of truth.
+
+- [x] **Step 1: Write failing metric-definition tests**
 
 ```python
 def test_detection_time_requires_confirmation_and_twenty_metre_error() -> None:
-    metrics = evaluate_run(truth(), estimates_with_first_valid_detection_at(3.5), associations())
+    metrics = evaluate_run(truth(), estimates_with_first_valid_detection_at(3.5), associations(), 0.1, 20.0, 60.0, 0, "full")
     assert metrics.detection_time_s == 3.5
 
 
@@ -491,21 +497,26 @@ def test_false_alarm_rate_counts_only_accepted_clutter() -> None:
         truth(duration_s=120),
         estimates(),
         associations(accepted_clutter=3, rejected_clutter=9),
+        0.1,
+        20.0,
+        120.0,
+        0,
+        "full",
     )
     assert metrics.accepted_false_alarms_per_min == 1.5
 
 
 def test_confirmed_track_that_never_approaches_truth_is_false_track() -> None:
-    metrics = evaluate_run(truth(), always_far_confirmed_estimates(), associations())
+    metrics = evaluate_run(truth(), always_far_confirmed_estimates(), associations(), 0.1, 20.0, 60.0, 0, "full")
     assert metrics.false_track is True
     assert metrics.detection_time_s is None
 ```
 
-- [ ] **Step 2: Verify metric tests fail, implement exact definitions, and verify pass**
+- [x] **Step 2: Verify metric tests fail, implement exact definitions, and verify pass**
 
 Align truth and estimates by integer sample index derived from the fixed time step. Calculate 3D Euclidean errors only for confirmed, non-stale estimates. Preserve censored detection as `None` in per-run data.
 
-- [ ] **Step 3: Write failing end-to-end simulation tests**
+- [x] **Step 3: Write failing end-to-end simulation tests**
 
 ```python
 def test_noise_free_simulation_tracks_with_small_error(noise_free_config) -> None:
@@ -521,13 +532,13 @@ def test_fusion_path_never_receives_truth_or_clutter_label(prototype_config, mon
     assert all(isinstance(item, FusionObservation) for batch in seen for item in batch)
 ```
 
-- [ ] **Step 4: Implement the orchestration boundary and verify simulation tests**
+- [x] **Step 4: Implement the orchestration boundary and verify simulation tests**
 
-Keep evaluator observations separate, convert to `FusionObservation` immediately before tracker calls, and retain replay arrays only when requested.
+Keep evaluator observations separate, convert to `FusionObservation` immediately before tracker calls, invoke the tracker at every truth timestamp including empty batches, and join `Tracker.last_associations` back to evaluator observations by input index. Retain replay arrays only when requested.
 
 Run: `python -m pytest tests/test_metrics.py tests/test_simulation.py -q`
 
-- [ ] **Step 5: Commit evaluation and one-run orchestration**
+- [x] **Step 5: Commit evaluation and one-run orchestration**
 
 ```bash
 git add src/uavsim/evaluation src/uavsim/simulation.py tests/test_metrics.py tests/test_simulation.py
